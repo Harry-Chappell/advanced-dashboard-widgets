@@ -1,0 +1,6 @@
+.git
+.gitignore
+.distignore
+docs
+tests
+.DS_Store

@@ -1,0 +1,145 @@
+# ADW ⇄ ADD connection protocol (version 1)
+
+This is the contract between **Advanced Dashboard Widgets** (ADW, installed on every client site) and **Advanced Dashboard Dashboard** (ADD, the self-hosted hub). Both sides are built against this document. A change that breaks it means bumping `protocol` and supporting both versions for a while.
+
+## Principles
+
+- **Nothing is connected until an administrator approves it** on the client site (ADW) *and* a 2FA-authenticated user approves it on the hub (ADD).
+- **No shared secrets.** Each side has its own Ed25519 key pair and holds only the other side's *public* key. A leaked client-site database cannot be used to control that site.
+- **The client site decides what the hub may do.** It holds an access level (`read` is the only level in protocol 1; `updates` is reserved for later) and enforces it on every request.
+- **Request-only data.** The hub pulls data when a user asks for it. Full detail is shown and discarded. Only the *summary* (which contains no personal data) is kept by the hub between requests.
+- **HTTPS only.** Plain HTTP is refused unless the site's environment type is `local` or `development`, or `ADVDW_ALLOW_INSECURE_CONNECTIONS` is defined as `true`.
+
+## Encoding
+
+- `b64url` = URL-safe base64 without padding (RFC 4648 §5).
+- Keys: Ed25519 public keys are 32 bytes, secret keys 64 bytes, signatures 64 bytes, all sent as `b64url`.
+- PKCE: `code_challenge = b64url( SHA-256( code_verifier ) )`. Verifiers are 32 random bytes in `b64url`.
+- All REST URLs use the `?rest_route=` form (`https://example.com/?rest_route=/advdw/v1/hello`), which works whatever the permalink setting. Once paired, the hub uses the `api` base URL the site returned.
+
+## Endpoints
+
+### On the client site (ADW, namespace `advdw/v1`)
+
+| Method & route | Auth | Purpose |
+|---|---|---|
+| `GET /advdw/v1/hello` | none | Discovery: `{ plugin, version, protocol, connect_url }`. Lets the hub detect whether ADW is installed and where to send the user to approve. |
+| `POST /advdw/v1/pair/exchange` | one-time code + PKCE verifier | Hub-started pairing, step 3 (below). |
+| `GET /advdw/v1/summary` | signed (hub key) | The summary. Safe for the hub to store. |
+| `GET /advdw/v1/detail?sections=a,b` | signed (hub key) | Full live detail. **The hub must not store it.** Sections: `core, plugins, themes, content, server, database, domain, email, errors, health, debug`. Leave out `sections` for all of them. |
+| `POST /advdw/v1/disconnect` | signed (hub key) | Hub removes this site. The site deletes the connection. |
+
+Approval screen (browser): `{admin}/options-general.php?page=advanced-dashboard-widgets&advdw-connect=1&hub=…&state=…&challenge=…&return=…`
+
+### On the hub (ADD, namespace `add/v1`)
+
+| Method & route | Auth | Purpose |
+|---|---|---|
+| `GET /add/v1/hub` | none | `{ protocol, name, url, public_key, authorize_url, exchange_url }`. `authorize_url` and `exchange_url` must have the same origin as `url`. |
+| `authorize_url` (browser page) | ADD login + 2FA | Site-started pairing, step 2 (below). |
+| `POST exchange_url` | one-time code + PKCE verifier | Site-started pairing, step 3 (below). |
+| `POST /add/v1/site/disconnected` | signed (site key) | The site has disconnected. The hub marks it disconnected. |
+
+## Pairing started from ADD (the hub)
+
+1. **Detect.** The hub calls `GET {site}/?rest_route=/advdw/v1/hello`. A 404 or a missing route means ADW isn't installed. The hub then sends the pairing window to `{site}/wp-admin/plugin-install.php?tab=plugin-information&plugin=advanced-dashboard-widgets` and polls `hello` until it answers.
+2. **Approve on the site.** The hub creates `state` and `code_verifier`, keeps both server-side against the current user, and sends the browser to `connect_url` with these parameters:
+   - `advdw-connect=1`
+   - `hub` = the hub's origin, e.g. `https://add.example.com`
+   - `state`
+   - `challenge` = `code_challenge`
+   - `return` = an ADD URL with the same origin as `hub`
+
+   ADW requires a logged-in user with `manage_options`. It fetches `GET {hub}/?rest_route=/add/v1/hub` itself, checks that the hub's `url` matches `hub`, and shows the hub's name, its host and the access level.
+   - **Approve**: ADW stores `{ challenge, hub, hub public key, access, user }` under `SHA-256(code)` for **5 minutes**, then redirects to `return?code=…&state=…&site={home_url}`.
+   - **Cancel**: ADW redirects to `return?error=access_denied&state=…`.
+3. **Exchange.** The hub checks `state`, then calls `POST {site}/?rest_route=/advdw/v1/pair/exchange` with the JSON body `{ code, code_verifier, hub_url }`. ADW checks the code (single use, deleted on any attempt), its expiry, `hub_url`, and that `b64url(SHA-256(code_verifier)) == challenge`. It then generates the site key pair and saves the connection. It responds with:
+
+   ```json
+   { "protocol": 1, "connection_id": "uuid", "site_url": "…", "site_name": "…",
+     "api": "https://site/wp-json/", "site_public_key": "…", "access": "read", "adw_version": "1.1.0" }
+   ```
+4. **Confirm.** The hub saves the site, makes a first signed `GET /summary`, and shows the tick.
+
+## Pairing started from ADW (the client site)
+
+1. **Start.** The admin enters the ADD URL under Settings → Dashboard Widgets → Connections. ADW fetches `GET {hub}/?rest_route=/add/v1/hub` and checks it. It stores `{ verifier, hub info, access, user }` under `state` for **15 minutes**, then sends the browser to `authorize_url` with these parameters:
+   - `site` = `home_url`
+   - `site_name`
+   - `state`
+   - `challenge`
+   - `access`
+   - `return` = `{admin}/admin-post.php?action=advdw_connect_return`
+2. **Approve on the hub.** The ADD user must be logged in with 2FA, and recently re-authenticated. ADD shows the site and the access level.
+   - **Approve**: ADD stores `{ challenge, site, user }` under `SHA-256(code)` for 5 minutes and redirects to `return?code=…&state=…`.
+   - **Cancel**: ADD redirects to `return?error=access_denied&state=…`.
+3. **Exchange.** ADW checks that `state` belongs to the current user. It generates the site key pair and saves the connection **before** calling the hub, so the hub can verify it straight away. Then it calls `POST exchange_url` with:
+
+   ```json
+   { "protocol": 1, "code": "…", "code_verifier": "…", "connection_id": "uuid",
+     "site_url": "…", "site_name": "…", "api": "…", "site_public_key": "…", "access": "read", "adw_version": "1.1.0" }
+   ```
+
+   ADD checks the code and verifier, saves the site, **makes a signed `GET /summary` to prove the site really is at `site_url`**, and responds with `{ "protocol": 1, "connection_id": "uuid", "hub_name": "…", "hub_public_key": "…" }`. ADW checks that `hub_public_key` matches the key it discovered in step 1. If anything fails, ADW deletes the connection.
+
+## Signed requests
+
+Every request after pairing carries these headers:
+
+```
+X-ADVDW-Key-Id:    {connection_id}
+X-ADVDW-Timestamp: {unix seconds}
+X-ADVDW-Nonce:     {16 random bytes, b64url}
+X-ADVDW-Signature: {b64url Ed25519 signature of the canonical string}
+```
+
+The canonical string is these lines joined with `\n`:
+
+```
+ADVDW-SIG-1
+{METHOD, upper case}
+{REST route, e.g. /advdw/v1/summary}
+{query string: parameters except rest_route, sorted by key, RFC 3986 encoded; empty if none}
+{connection_id}
+{audience: the receiver's host, lower case, e.g. client.example.com}
+{timestamp}
+{nonce}
+{hex SHA-256 of the raw body; the hash of "" for GET}
+```
+
+The receiver rejects a request if any of these is true:
+- the key id is unknown or the connection isn't active;
+- the timestamp is more than **300 seconds** from its own clock;
+- the nonce has been seen for that key in the last 10 minutes;
+- the signature doesn't verify against the stored public key.
+
+The hub uses one key pair for every site. The connection id and audience in the canonical string stop a request signed for one site being replayed against another.
+
+## Summary (schema 1)
+
+The summary carries counts, versions, dates and statuses only: no email addresses, usernames, log contents or credentials. The hub may store it.
+
+```json
+{
+  "schema": 1,
+  "generated": 1765370000,
+  "site":    { "url": "…", "name": "…", "adw_version": "1.1.0", "wp_version": "7.2", "php_version": "8.3.14",
+               "environment": "production", "multisite": false },
+  "updates": { "core": "7.2.1", "plugins": 3, "themes": 1, "translations": 0 },
+  "plugins": { "total": 18, "active": 15, "inactive": 3 },
+  "themes":  { "total": 2 },
+  "errors":  { "day": 4, "counts": { "fatal": 1, "warning": 2, "notice": 0, "deprecated": 1, "database": 0, "other": 0 },
+               "log_exposed": false, "display_errors": false, "debug": false },
+  "health":  { "good": 20, "recommended": 3, "critical": 0, "checked": 1765360000 },
+  "ssl":     { "valid_to": 1780000000, "trusted": true },
+  "domain":  { "expires": 1790000000 },
+  "email":   { "failures_7d": 0, "last_success": 1765369000, "spf": "good", "dkim": "good", "dmarc": "recommended" },
+  "server":  { "php_secure": true, "disk_free_ratio": 0.42 }
+}
+```
+
+Any value can be `null` when it's unknown. The hub must cope with keys being added in later minor versions.
+
+## Errors
+
+Errors are standard WordPress REST error objects. Codes: `advdw_disabled`, `advdw_insecure`, `advdw_bad_signature`, `advdw_unknown_key`, `advdw_stale`, `advdw_replay`, `advdw_bad_code`, `advdw_forbidden`.

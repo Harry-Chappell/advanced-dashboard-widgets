@@ -488,9 +488,14 @@ class ADVDW_Settings {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
+		if ( ADVDW_Connections::is_connect_screen() ) {
+			ADVDW_Connections::render_connect_screen();
+			return;
+		}
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Advanced Dashboard Widgets', 'advanced-dashboard-widgets' ); ?></h1>
+			<?php ADVDW_Connections::render_messages(); ?>
 			<form action="options.php" method="post">
 				<?php
 				settings_fields( self::PAGE );
@@ -498,6 +503,8 @@ class ADVDW_Settings {
 				submit_button();
 				?>
 			</form>
+			<hr>
+			<?php ADVDW_Connections::render_settings_section(); ?>
 		</div>
 		<?php
 	}

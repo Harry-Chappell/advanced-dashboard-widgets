@@ -4,7 +4,7 @@ Tags: dashboard, updates, site health, error log, email
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,6 +64,13 @@ Advanced Dashboard Widgets replaces guesswork with a clear, at-a-glance picture 
 * Your latest WordPress Site Health results, plus extra checks for HTTPS, object caching, autoloaded options, overdue cron events, background updates, the file editor, administrator accounts, unused plugins and themes, and disk space
 * Passed checks are tucked away so problems stand out
 
+**Connect to Advanced Dashboard Dashboard (optional)**
+
+* See this site alongside your other sites in Advanced Dashboard Dashboard, a hub you host yourself
+* Off until an administrator approves a connection. Connections are read only: the dashboard can't change anything, log in or see passwords
+* Every request from the dashboard is signed and checked, and appears in a connection activity log
+* Disconnect at any time under Settings → Dashboard Widgets
+
 The widgets are only shown to users who can manage options, and every action checks the matching WordPress capability, so `DISALLOW_FILE_MODS` and similar settings are respected.
 
 == External services ==
@@ -95,6 +102,17 @@ DNS records for the domain panel and the SPF/DKIM/DMARC email checks are normall
 
 * Privacy policy: https://developers.cloudflare.com/1.1.1.1/privacy/public-dns-resolver/
 * Terms of use: https://www.cloudflare.com/website-terms/
+
+= Advanced Dashboard Dashboard (optional, off until you connect) =
+
+Advanced Dashboard Dashboard is a hub that shows many sites running this plugin in one place. You host it on your own server; it is not a third-party service. Nothing is sent until an administrator approves a connection, either from the dashboard or under Settings → Dashboard Widgets → Connections.
+
+When connected, only the dashboard you approved can request information, and every request must be signed with that dashboard's key. It can request:
+
+* A summary: WordPress, PHP and plugin versions, update counts, error counts, health check results, and SSL, domain and email status. It contains no email addresses, usernames or log contents, and the dashboard may keep it.
+* Full details, the same as these widgets show, when someone opens this site in the dashboard. These are not stored by the dashboard. Database names, hosts and usernames, and the error log's location on the server, are never sent.
+
+While connecting, this site contacts the dashboard's address you entered or approved, to fetch its name and public key. When you disconnect, this site tells the dashboard. You can see every request in the connection activity log, and disconnect at any time. To turn connections off entirely, add `define( 'ADVDW_DISABLE_CONNECTIONS', true );` to wp-config.php.
 
 = WordPress.org =
 
@@ -136,6 +154,14 @@ DKIM keys are stored under a "selector" chosen by your email provider, and DNS d
 
 Yes. It sends one short message to the address you enter, using whatever email setup your site already has. Any SMTP transcript shown has passwords and message contents removed.
 
+= What can a connected dashboard do? =
+
+In this version, only read information: a summary, and full details while someone is viewing this site in the dashboard. It can't change settings, run updates, log in or see passwords. Connecting needs an administrator's approval on this site, and only HTTPS addresses are accepted.
+
+= What happens if I change the security keys in wp-config.php? =
+
+This site's connection key is encrypted with them, so existing connections stop working and are marked "Needs reconnecting". Disconnect and connect again.
+
 = Can I turn the external lookups on without the settings screen? =
 
 Yes, each has a filter: `advdw_enable_ip_lookup`, `advdw_enable_rdap_lookup` and `advdw_enable_doh_fallback`. For example: `add_filter( 'advdw_enable_ip_lookup', '__return_true' );`
@@ -152,10 +178,16 @@ Yes, each has a filter: `advdw_enable_ip_lookup`, `advdw_enable_rdap_lookup` and
 
 == Changelog ==
 
+= 1.1.0 =
+* New: optional, read-only connections to Advanced Dashboard Dashboard, a self-hosted hub for many sites. Off until an administrator approves a connection.
+
 = 1.0.0 =
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Adds optional, read-only connections to Advanced Dashboard Dashboard. Nothing changes until you connect a dashboard.
 
 = 1.0.0 =
 Initial release.

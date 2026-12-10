@@ -1,0 +1,2341 @@
+/* Advanced Dashboard Widgets — built on WordPress admin colours and components. */
+
+.advdw-widget {
+	--advdw-good: #00a32a;
+	--advdw-warn: #dba617;
+	--advdw-bad: #d63638;
+	--advdw-info: var(--wp-admin-theme-color, #2271b1);
+	/* Updates available: orange. Buttons stay in the admin theme colour. */
+	--advdw-update: #e8680c;
+	--advdw-update-text: #b04b00;
+	--advdw-border: #dcdcde;
+	--advdw-muted: #646970;
+	--advdw-bg: #f6f7f7;
+	--advdw-accent: var(--wp-admin-theme-color, #2271b1);
+	--advdw-accent-dark: var(--wp-admin-theme-color-darker-20, #135e96);
+	--advdw-radius: 6px;
+}
+
+#dashboard-widgets .advdw-widget h3.advdw-section-title {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 16px 0 8px;
+	font-size: 13px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+	color: #50575e;
+}
+
+#dashboard-widgets .advdw-widget h3.advdw-section-title:first-child {
+	margin-top: 4px;
+}
+
+.advdw-section-title .dashicons {
+	color: var(--advdw-accent);
+}
+
+.advdw-footnote,
+.advdw-item-meta {
+	color: var(--advdw-muted);
+	font-size: 12px;
+}
+
+.advdw-text-error {
+	color: var(--advdw-bad);
+	font-size: 12px;
+}
+
+.advdw-footer-links {
+	margin: 12px 0 0;
+	padding-top: 10px;
+	border-top: 1px solid #f0f0f1;
+}
+
+/* ---------- Stat tiles ---------- */
+
+.advdw-stats {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+	margin: 0 0 12px;
+}
+
+/* At most 3 per row. One or two tiles fill the row; four make a 2 × 2 grid. */
+.advdw-stats:has(> :last-child:nth-child(1)) {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.advdw-stats:has(> :last-child:nth-child(2)),
+.advdw-stats:has(> :last-child:nth-child(4)) {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.advdw-stat {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	padding: 10px 12px;
+	background: var(--advdw-bg);
+	border: 1px solid var(--advdw-border);
+	--advdw-edge: #c3c4c7;
+	border-left: 3px solid var(--advdw-edge);
+	border-radius: var(--advdw-radius);
+	min-width: 0;
+	background: var(--advdw-bg);
+	background: linear-gradient(135deg, #fff 0%, color-mix(in srgb, var(--advdw-edge) 10%, #fff) 100%);
+}
+
+.advdw-stat-good { --advdw-edge: var(--advdw-good); }
+.advdw-stat-update { --advdw-edge: var(--advdw-update); }
+.advdw-stat-recommended { --advdw-edge: var(--advdw-warn); }
+.advdw-stat-critical { --advdw-edge: var(--advdw-bad); }
+
+.advdw-stat-label {
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: var(--advdw-muted);
+}
+
+.advdw-stat-value {
+	font-size: 20px;
+	line-height: 1.3;
+	font-weight: 600;
+	color: #1d2327;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.advdw-stat-sub {
+	font-size: 12px;
+	color: #50575e;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* ---------- Badges & status icons ---------- */
+
+.advdw-badge {
+	display: inline-block;
+	padding: 0 6px;
+	font-size: 11px;
+	line-height: 18px;
+	font-weight: 500;
+	border-radius: 9px;
+	background: #f0f0f1;
+	color: #50575e;
+	white-space: nowrap;
+	vertical-align: middle;
+	text-decoration: none;
+}
+
+a.advdw-badge:hover,
+a.advdw-badge:focus {
+	text-decoration: underline;
+}
+
+.advdw-badge-good { background: #edfaef; color: #007017; }
+.advdw-badge-info { background: #f0f6fc; color: #135e96; }
+.advdw-badge-warning { background: #fcf9e8; color: #8a6d00; }
+.advdw-badge-critical { background: #fcf0f1; color: #b32d2e; }
+
+.advdw-env-production { background: #edfaef; color: #007017; }
+.advdw-env-staging { background: #fcf9e8; color: #8a6d00; }
+.advdw-env-development,
+.advdw-env-local { background: #f0f6fc; color: #135e96; }
+
+.advdw-status {
+	font-size: 18px;
+	width: 18px;
+	height: 18px;
+	margin-right: 4px;
+	vertical-align: text-bottom;
+}
+
+.advdw-status-good { color: var(--advdw-good, #00a32a); }
+.advdw-status-recommended { color: var(--advdw-warn, #dba617); }
+.advdw-status-critical { color: var(--advdw-bad, #d63638); }
+.advdw-status-info { color: var(--advdw-muted, #646970); }
+.advdw-status-update { color: var(--advdw-update, #e8680c); }
+
+/* ---------- Item lists (plugins, themes, core) ---------- */
+
+.advdw-items {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.advdw-item {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 6px 12px;
+	margin: 0;
+	padding: 10px 12px;
+	border-bottom: 1px solid #f0f0f1;
+	border-left: 3px solid transparent;
+}
+
+.advdw-item:last-child {
+	border-bottom: 0;
+}
+
+.advdw-item.has-update {
+	border-left-color: var(--advdw-update, #e8680c);
+	background: #fef7f1;
+}
+
+.advdw-item.is-inactive:not(.advdw-theme-item) .advdw-item-name {
+	color: #50575e;
+	font-weight: 400;
+}.advdw-item-main {
+	flex: 1 1 220px;
+	min-width: 0;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 6px;
+}
+
+.advdw-item-name {
+	font-weight: 600;
+	color: #1d2327;
+}
+
+.advdw-item-version {
+	font-size: 12px;
+	color: #50575e;
+	font-variant-numeric: tabular-nums;
+}
+
+.advdw-item-update,
+.advdw-upgrade-notice,
+.advdw-item-error {
+	flex-basis: 100%;
+	font-size: 12px;
+}
+
+.advdw-item-update {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px 4px;
+	color: var(--advdw-update-text, #b04b00);
+}
+
+.advdw-item-update .advdw-status {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+}
+
+.advdw-upgrade-notice {
+	padding: 4px 8px;
+	background: #fcf9e8;
+	border-left: 3px solid var(--advdw-warn, #dba617);
+	color: #50575e;
+}
+
+.advdw-item-error {
+	color: var(--advdw-bad, #d63638);
+}
+
+.advdw-item-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 6px 8px;
+	margin-left: auto;
+}
+
+.advdw-item-actions .row-actions {
+	position: static;
+	left: auto;
+	padding: 0;
+	color: #a7aaad;
+	font-size: 12px;
+}
+
+.advdw-item-actions .button-link {
+	font-size: 12px;
+	text-decoration: none;
+}
+
+.advdw-item-actions .button-link:hover {
+	text-decoration: underline;
+}
+
+.advdw-item-actions .button-link:disabled {
+	color: #a7aaad;
+	cursor: default;
+}
+
+.advdw-sep {
+	color: #c3c4c7;
+}
+
+/* Spinning dashicon on link-style buttons while busy (core only styles .button). */
+.advdw-item-actions .button-link.updating-message::before {
+	content: "\f463";
+	display: inline-block;
+	font: normal 16px/1 dashicons;
+	vertical-align: text-bottom;
+	margin-right: 2px;
+	animation: rotation 2s infinite linear;
+}
+
+/* Themes */
+.advdw-theme-shot {
+	flex: none;
+	width: 64px;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+	border: 1px solid var(--advdw-border, #dcdcde);
+	background: #f0f0f1;
+}
+
+.advdw-active-theme .advdw-theme-shot {
+	width: 96px;
+}
+
+.advdw-theme-shot-empty {
+	height: auto;
+	font-size: 28px;
+	line-height: 48px;
+	text-align: center;
+	color: #a7aaad;
+}
+
+.advdw-active-theme {
+	margin-bottom: 12px;
+}
+
+.advdw-active-theme .advdw-item {
+	padding-left: 0;
+	padding-right: 0;
+	border-left: 0;
+	background: none;
+}
+
+/* ---------- Accordions ---------- */
+
+.advdw-accordion {
+	overflow: hidden;
+	border-radius: var(--advdw-radius);
+	border: 1px solid var(--advdw-border, #dcdcde);
+	margin: 0 0 8px;
+	background: #fff;
+}
+
+.advdw-accordion > summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 12px;
+	cursor: pointer;
+	list-style: none;
+	background: var(--advdw-bg, #f6f7f7);
+	font-weight: 600;
+	color: #1d2327;
+}
+
+.advdw-accordion > summary::-webkit-details-marker {
+	display: none;
+}
+
+.advdw-accordion > summary::after {
+	content: "\f140";
+	font: normal 20px/1 dashicons;
+	margin-left: auto;
+	color: var(--advdw-muted, #646970);
+	transition: transform 0.15s ease;
+}
+
+.advdw-accordion[open] > summary {
+	border-bottom: 1px solid var(--advdw-border, #dcdcde);
+}
+
+.advdw-accordion[open] > summary::after {
+	transform: rotate(180deg);
+}
+
+.advdw-accordion > summary:hover {
+	background: #f0f0f1;
+}
+
+.advdw-accordion > summary:focus-visible {
+	outline: 2px solid var(--wp-admin-theme-color, #2271b1);
+	outline-offset: -2px;
+}
+
+.advdw-count {
+	display: inline-block;
+	min-width: 18px;
+	padding: 0 6px;
+	font-size: 11px;
+	line-height: 18px;
+	text-align: center;
+	border-radius: 9px;
+	background: #dcdcde;
+	color: #1d2327;
+}
+
+.advdw-accordion-meta {
+	font-weight: 400;
+	font-size: 12px;
+	color: var(--advdw-muted, #646970);
+}.advdw-accordion-body .advdw-filter-wrap {
+	margin: 0;
+	padding: 8px 12px;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.advdw-filter {
+	width: 100%;
+}
+
+.advdw-accordion-body .advdw-items {
+	max-height: 520px;
+	overflow-y: auto;
+}
+
+/* ---------- Toolbar ---------- */
+
+.advdw-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin: 0 0 12px;
+}
+
+/* Buttons with a leading icon: centre the icon on the text. */
+.advdw-widget .button.advdw-update-all {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.advdw-widget .button.advdw-update-all > .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	line-height: 1;
+	margin: 0 0 0 -2px;
+}
+
+.advdw-widget .button.advdw-update-all.updating-message > .dashicons {
+	display: none;
+}
+
+.advdw-overview .advdw-footnote {
+	margin: -4px 0 0;
+}
+
+/* ---------- Info icon ---------- */
+
+.advdw-info {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	margin: 0 0 0 2px;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--wp-admin-theme-color, #2271b1);
+	cursor: pointer;
+}
+
+.advdw-info .dashicons {
+	font-size: 17px;
+	width: 17px;
+	height: 17px;
+}
+
+.advdw-info:hover,
+.advdw-info[aria-expanded="true"] {
+	color: #135e96;
+	background: #f0f6fc;
+}
+
+.advdw-info:focus-visible {
+	outline: 2px solid var(--wp-admin-theme-color, #2271b1);
+	outline-offset: 1px;
+}
+
+/* ---------- Popover ---------- */
+
+.advdw-popover {
+	position: absolute;
+	z-index: 100100;
+	max-height: 360px;
+	overflow-y: auto;
+	padding: 12px 14px;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 6px;
+	box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
+	font-size: 13px;
+	line-height: 1.5;
+	color: #1d2327;
+}
+
+.advdw-popover[hidden] {
+	display: none;
+}
+
+.advdw-popover-head {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	padding-bottom: 8px;
+	margin-bottom: 8px;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.advdw-popover-meta {
+	margin: 0 0 8px;
+	font-size: 12px;
+	color: #50575e;
+}
+
+.advdw-popover-meta li {
+	margin: 0 0 2px;
+}
+
+.advdw-changelog {
+	font-size: 12px;
+}
+
+.advdw-changelog h1,
+.advdw-changelog h2,
+.advdw-changelog h3,
+.advdw-changelog h4,
+.advdw-changelog h5,
+.advdw-changelog h6 {
+	margin: 10px 0 4px;
+	font-size: 13px;
+}
+
+.advdw-changelog h4:first-child,
+.advdw-changelog > :first-child {
+	margin-top: 0;
+}
+
+.advdw-changelog ul,
+.advdw-changelog ol {
+	margin: 0 0 8px 18px;
+	list-style: disc;
+}
+
+.advdw-changelog li {
+	margin: 0 0 2px;
+}
+
+.advdw-changelog p {
+	margin: 0 0 6px;
+	font-size: 12px;
+}
+
+.advdw-popover-links {
+	margin: 8px 0 0;
+	padding-top: 8px;
+	border-top: 1px solid #f0f0f1;
+	display: flex;
+	gap: 12px;
+}
+
+.advdw-popover .spinner,
+.advdw-geo .spinner {
+	float: none;
+	margin: 0 4px 0 0;
+}
+
+/* ---------- Tables (server widget) ---------- */
+
+.advdw-table {
+	border-color: var(--advdw-border, #dcdcde);
+}
+
+.advdw-table th[scope="row"] {
+	width: 38%;
+	font-weight: 600;
+	color: #50575e;
+	vertical-align: top;
+}
+
+.advdw-table td,
+.advdw-table th {
+	padding: 6px 10px;
+	word-break: break-word;
+}
+
+.advdw-table code {
+	font-size: 12px;
+	padding: 1px 4px;
+}
+
+.advdw-meter {
+	display: block;
+	height: 6px;
+	margin-top: 4px;
+	background: #f0f0f1;
+	border-radius: 3px;
+	overflow: hidden;
+}
+
+.advdw-meter > span {
+	display: block;
+	height: 100%;
+	border-radius: 3px;
+	background: linear-gradient(90deg, var(--advdw-accent-dark, #135e96), var(--advdw-accent, #2271b1), #6c5ce7);
+}
+
+.advdw-meter.is-warning > span {
+	background: var(--advdw-bad, #d63638);
+}
+
+.advdw-flag {
+	font-size: 16px;
+	margin-right: 2px;
+}
+
+/* ---------- Debug widget ---------- */
+
+.advdw-debug .notice.inline {
+	margin: 0 0 12px;
+}
+
+.advdw-flags {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+	gap: 4px 12px;
+	margin: 0;
+}
+
+.advdw-flags li {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin: 0;
+	padding: 4px 0;
+	border-bottom: 1px dashed #f0f0f1;
+}
+
+.advdw-flags code {
+	background: none;
+	padding: 0;
+	font-size: 12px;
+}
+
+.advdw-flags .is-off code {
+	color: var(--advdw-muted, #646970);
+}
+
+.advdw-log-file {
+	margin: 0 0 8px;
+	word-break: break-all;
+}
+
+.advdw-log-counts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 0 0 10px;
+}
+
+.advdw-level {
+	display: inline-block;
+	padding: 0 6px;
+	font-size: 11px;
+	line-height: 18px;
+	border-radius: 2px;
+	font-weight: 600;
+	background: #f0f0f1;
+	color: #50575e;
+	white-space: nowrap;
+}
+
+.advdw-level-fatal { background: #d63638; color: #fff; }
+.advdw-level-warning { background: #fcf9e8; color: #8a6d00; }
+.advdw-level-notice { background: #f0f6fc; color: #135e96; }
+.advdw-level-deprecated { background: #f0f0f1; color: #50575e; }
+.advdw-level-database { background: #fcf0f1; color: #b32d2e; }
+
+a.advdw-level-fatal:hover { color: #fff; }
+
+.advdw-log-entries {
+	margin: 0 0 10px;
+	overflow: hidden;
+	border-radius: var(--advdw-radius);
+	border: 1px solid var(--advdw-border, #dcdcde);
+}
+
+.advdw-log-entry {
+	margin: 0;
+	border-bottom: 1px solid #f0f0f1;
+	border-left: 3px solid transparent;
+}
+
+.advdw-log-entry:last-child {
+	border-bottom: 0;
+}
+
+.advdw-log-fatal { border-left-color: #d63638; }
+.advdw-log-warning { border-left-color: #dba617; }
+.advdw-log-database { border-left-color: #e65054; }
+
+.advdw-log-entry summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 6px;
+	padding: 6px 8px;
+	cursor: pointer;
+	list-style: none;
+}
+
+.advdw-log-entry summary::-webkit-details-marker {
+	display: none;
+}
+
+.advdw-log-entry summary:hover {
+	background: var(--advdw-bg, #f6f7f7);
+}
+
+.advdw-log-message {
+	flex-basis: 100%;
+	font-family: Consolas, Monaco, monospace;
+	font-size: 12px;
+	color: #1d2327;
+	word-break: break-word;
+}
+
+.advdw-log-entry pre,
+.advdw-log-table pre {
+	margin: 0;
+	padding: 8px;
+	max-height: 220px;
+	overflow: auto;
+	font-size: 11px;
+	line-height: 1.5;
+	background: #f6f7f7;
+	border-top: 1px solid #f0f0f1;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+/* ---------- Health widget ---------- */
+
+.advdw-checks {
+	margin: 12px 0 0;
+}
+
+.advdw-checks li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 0 6px;
+	margin: 0;
+	padding: 7px 0;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.advdw-checks li:last-child {
+	border-bottom: 0;
+}
+
+.advdw-checks .advdw-status {
+	margin: 0;
+}
+
+.advdw-check-label {
+	flex: 1 1 140px;
+	font-weight: 600;
+}
+
+.advdw-check-value {
+	flex: 1 1 150px;
+	text-align: right;
+	color: #50575e;
+	font-size: 12px;
+}
+
+/* Issues that expand to show Site Health's explanation. */
+.advdw-checks li.advdw-check-has-detail {
+	display: block;
+}
+
+.advdw-check-detail > summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 0 6px;
+	cursor: pointer;
+	list-style: none;
+}
+
+.advdw-check-detail > summary::-webkit-details-marker {
+	display: none;
+}
+
+.advdw-check-detail > summary .advdw-check-label {
+	color: var(--wp-admin-theme-color, #2271b1);
+}
+
+.advdw-check-detail > summary .advdw-check-label::after {
+	content: "\f140";
+	font: normal 16px/1 dashicons;
+	vertical-align: -3px;
+	color: #646970;
+}
+
+.advdw-check-detail[open] > summary .advdw-check-label::after {
+	content: "\f142";
+}
+
+.advdw-check-body {
+	margin: 6px 0 2px 26px;
+	font-size: 12px;
+	color: #50575e;
+}
+
+.advdw-check-body p {
+	margin: 0 0 6px;
+	font-size: 12px;
+}
+
+/* ---------- Update-all dialog ---------- */
+
+.advdw-dialog {
+	width: min(720px, calc(100vw - 32px));
+	max-height: calc(100vh - 64px);
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	box-shadow: 0 5px 30px rgba(0, 0, 0, 0.3);
+}
+
+.advdw-dialog[open] {
+	display: flex;
+	flex-direction: column;
+}
+
+.advdw-dialog::backdrop {
+	background: rgba(0, 0, 0, 0.6);
+}
+
+.advdw-dialog-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0 0 0 16px;
+	border-bottom: 1px solid #dcdcde;
+}
+
+.advdw-dialog-header h2 {
+	margin: 0;
+	font-size: 18px;
+	line-height: 50px;
+}
+
+.advdw-dialog-close {
+	width: 50px;
+	height: 50px;
+	padding: 0;
+	border: 0;
+	border-left: 1px solid #dcdcde;
+	background: transparent;
+	color: #646970;
+	cursor: pointer;
+}
+
+.advdw-dialog-close:hover,
+.advdw-dialog-close:focus {
+	color: #135e96;
+	background: #f0f0f1;
+}
+
+.advdw-dialog-close .dashicons {
+	font-size: 24px;
+	width: 24px;
+	height: 24px;
+}
+
+.advdw-dialog-body {
+	flex: 1;
+	overflow-y: auto;
+	padding: 16px;
+}
+
+.advdw-dialog-body .notice {
+	margin: 0 0 12px;
+}
+
+.advdw-dialog-table .check-column {
+	width: 2.2em;
+	padding: 8px 0 0 10px;
+	vertical-align: top;
+}
+
+.advdw-dialog-table thead .check-column {
+	padding-top: 8px;
+}
+
+.advdw-dialog-table .check-column input {
+	margin: 0;
+}
+
+.advdw-dialog-table .advdw-version-cell {
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.advdw-dialog-table .advdw-col-status {
+	width: 28px;
+	text-align: center;
+}
+
+.advdw-dialog-table .spinner {
+	float: none;
+	margin: 0;
+}
+
+.advdw-dialog-summary {
+	margin: 12px 0 0;
+	font-weight: 600;
+}
+
+.advdw-dialog-footer {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	padding: 12px 16px;
+	border-top: 1px solid #dcdcde;
+	background: #f6f7f7;
+}
+
+/* ---------- Tools → Error Log ---------- */
+
+.advdw-log-page .advdw-log-meta {
+	margin: 8px 0;
+	color: #50575e;
+}
+
+.advdw-log-page .notice.inline {
+	margin: 12px 0;
+}
+
+.advdw-log-table .column-time {
+	width: 150px;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.advdw-log-table .column-level {
+	width: 90px;
+}
+
+.advdw-log-table code.advdw-log-message {
+	display: block;
+	background: none;
+	padding: 0;
+}
+
+.advdw-log-table details summary {
+	cursor: pointer;
+	margin-top: 4px;
+	color: var(--wp-admin-theme-color, #2271b1);
+	font-size: 12px;
+}
+
+.advdw-raw-log {
+	font-size: 12px;
+	white-space: pre;
+}
+
+/* ---------- Shared additions ---------- */
+
+.advdw-pad {
+	margin: 0;
+	padding: 8px 12px;
+}
+
+a.advdw-stat {
+	text-decoration: none;
+	transition: background-color 0.1s ease;
+}
+
+a.advdw-stat:hover,
+a.advdw-stat:focus {
+	background: #f0f0f1;
+}
+
+/* Accordions whose titles carry a summary. */
+.advdw-accordion > summary > .dashicons,
+.advdw-accordion > summary > .advdw-status {
+	flex: none;
+	margin: 0;
+	color: var(--advdw-muted, #646970);
+}
+
+.advdw-accordion > summary > .advdw-status-good { color: var(--advdw-good, #00a32a); }
+.advdw-accordion > summary > .advdw-status-recommended { color: var(--advdw-warn, #dba617); }
+.advdw-accordion > summary > .advdw-status-critical { color: var(--advdw-bad, #d63638); }
+
+.advdw-accordion > summary > .advdw-accordion-title {
+	flex: none;
+	max-width: 55%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.advdw-server .advdw-accordion-meta,
+.advdw-email .advdw-accordion-meta,
+.advdw-debug .advdw-accordion-meta,
+.advdw-content .advdw-accordion-meta {
+	flex: 1 1 auto;
+	min-width: 0;
+	text-align: right;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.advdw-accordion-body .advdw-table {
+	border: 0;
+	box-shadow: none;
+}
+
+#dashboard-widgets .advdw-subhead {
+	margin: 0;
+	padding: 10px 12px 6px;
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: var(--advdw-muted, #646970);
+	border-top: 1px solid #f0f0f1;
+}
+
+#dashboard-widgets .advdw-subhead:first-child {
+	border-top: 0;
+}
+
+.advdw-dns-table th,
+.advdw-dns-table td {
+	padding: 5px 8px;
+}
+
+.advdw-dns-table code {
+	font-size: 11px;
+	word-break: break-all;
+	background: none;
+	padding: 0;
+}
+
+.advdw-dns-table td:first-child {
+	width: 1%;
+}/* ---------- Email widget ---------- */
+
+.advdw-mail-handler {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 12px;
+	margin: 0 0 12px;
+	background: var(--advdw-bg, #f6f7f7);
+	border: 1px solid var(--advdw-border, #dcdcde);
+	border-left: 3px solid #c3c4c7;
+	border-radius: var(--advdw-radius);
+}
+
+.advdw-mail-handler > div {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.advdw-mail-handler .advdw-status {
+	font-size: 24px;
+	width: 24px;
+	height: 24px;
+	margin: 2px 0 0;
+}
+
+.advdw-mail-handler-name {
+	font-size: 15px;
+}
+
+.advdw-email .notice.inline {
+	margin: 0 0 10px;
+}
+
+.advdw-bullets {
+	margin: 0 0 8px 18px;
+	list-style: disc;
+}
+
+.advdw-auth-pill {
+	display: inline-flex;
+	align-items: center;
+	margin-left: 8px;
+	font-weight: 600;
+	color: #50575e;
+}
+
+.advdw-auth-pill .advdw-status {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	margin-right: 2px;
+}
+
+.advdw-auth-table th[scope="row"] {
+	width: 80px;
+	white-space: nowrap;
+}
+
+.advdw-auth-table code {
+	word-break: break-all;
+}
+
+.advdw-mail-failures .advdw-log-message {
+	display: block;
+	margin-top: 2px;
+}
+
+.advdw-mail-test {
+	margin-top: 12px;
+	padding-top: 12px;
+	border-top: 1px solid #f0f0f1;
+}
+
+.advdw-mail-test-row {
+	display: flex;
+	gap: 6px;
+	margin-top: 6px;
+}
+
+.advdw-mail-test-row input[type="email"] {
+	flex: 1;
+	min-width: 0;
+	width: auto;
+}
+
+.advdw-mail-result:not(:empty) {
+	margin-top: 10px;
+}
+
+.advdw-mail-result .notice.inline {
+	margin: 0 0 8px;
+}
+
+.advdw-mail-result .advdw-table {
+	margin-bottom: 8px;
+}
+
+.advdw-transcript summary {
+	cursor: pointer;
+	color: var(--wp-admin-theme-color, #2271b1);
+	font-size: 12px;
+}
+
+.advdw-transcript pre {
+	margin: 6px 0 0;
+	padding: 8px;
+	max-height: 260px;
+	overflow: auto;
+	font-size: 11px;
+	line-height: 1.5;
+	background: #f6f7f7;
+	border: 1px solid #f0f0f1;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+/* ---------- Row & tile icons ---------- */
+
+.advdw-row-icon {
+	flex: none;
+	margin-top: 1px;
+	color: var(--advdw-muted, #646970);
+}
+
+.advdw-item.has-update .advdw-row-icon {
+	color: var(--advdw-update, #e8680c);
+}
+
+.advdw-item.has-warning {
+	border-left-color: var(--advdw-warn, #dba617);
+	background: #fcf9e8;
+}
+
+.advdw-item.has-warning .advdw-row-icon {
+	color: #8a6d00;
+}
+
+.advdw-stat-label .dashicons {
+	font-size: 14px;
+	width: 14px;
+	height: 14px;
+	vertical-align: -2px;
+	margin-right: 2px;
+}
+
+.advdw-item-meta .advdw-status {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	margin-right: 2px;
+}
+
+.advdw-row-detail {
+	flex-basis: 100%;
+}
+
+/* ---------- Overview: status banner ---------- */
+
+.advdw-banner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	padding: 14px 16px;
+	margin: 0 0 12px;
+	--advdw-edge: var(--advdw-good, #00a32a);
+	border: 1px solid var(--advdw-border, #dcdcde);
+	border-left: 4px solid var(--advdw-edge);
+	border-radius: var(--advdw-radius);
+	background: #f6fbf7;
+	background: linear-gradient(135deg, #fff 0%, color-mix(in srgb, var(--advdw-edge) 12%, #fff) 100%);
+}
+
+.advdw-banner.is-update {
+	--advdw-edge: var(--advdw-update, #e8680c);
+	background: #fef7f1;
+	background: linear-gradient(135deg, #fff 0%, color-mix(in srgb, var(--advdw-edge) 12%, #fff) 100%);
+}
+
+.advdw-banner-icon {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	background: var(--advdw-good, #00a32a);
+	color: #fff;
+}
+
+.advdw-banner.is-update .advdw-banner-icon {
+	background: var(--advdw-update, #e8680c);
+}
+
+.advdw-banner-icon .dashicons {
+	font-size: 24px;
+	width: 24px;
+	height: 24px;
+}
+
+.advdw-banner-text {
+	flex: 1 1 180px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.advdw-banner-text strong {
+	font-size: 15px;
+	color: #1d2327;
+}
+
+.advdw-banner-text .advdw-footnote {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+}
+
+/* ---------- Overview: cards ---------- */
+
+.advdw-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+	gap: 10px;
+	margin: 0 0 12px;
+}
+
+.advdw-card {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px;
+	--advdw-edge: var(--advdw-good, #00a32a);
+	border: 1px solid var(--advdw-border, #dcdcde);
+	border-top: 3px solid var(--advdw-edge);
+	border-radius: var(--advdw-radius);
+	background: #fff;
+	/* White at the coloured top edge, tinted towards the bottom. */
+	background: linear-gradient(180deg, #fff 30%, color-mix(in srgb, var(--advdw-edge) 12%, #fff) 100%);
+	min-width: 0;
+}
+
+.advdw-card.has-update {
+	--advdw-edge: var(--advdw-update, #e8680c);
+}
+
+.advdw-card-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+}
+
+.advdw-card-head > div {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.advdw-card-icon {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	background: #f0f0f1;
+	color: #50575e;
+}
+
+.advdw-card.has-update .advdw-card-icon {
+	background: #fdeee2;
+	color: var(--advdw-update, #e8680c);
+}
+
+.advdw-card-icon .dashicons {
+	font-size: 24px;
+	width: 24px;
+	height: 24px;
+}
+
+.advdw-card-shot {
+	flex: none;
+	width: 60px;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+	border-radius: 4px;
+	border: 1px solid var(--advdw-border, #dcdcde);
+}
+
+.advdw-card-label {
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: var(--advdw-muted, #646970);
+}
+
+.advdw-card-value {
+	font-size: 22px;
+	line-height: 1.2;
+	font-weight: 600;
+	color: #1d2327;
+}
+
+.advdw-card-value-text {
+	font-size: 15px;
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+}
+
+.advdw-card-status {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	font-size: 12px;
+}
+
+.advdw-card-status .advdw-row-status {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px 4px;
+}
+
+.advdw-card .advdw-item-actions {
+	justify-content: flex-start;
+	margin: auto 0 0;
+}
+
+/* Status cards (email, health, debugging). */
+.advdw-card.is-warning {
+	--advdw-edge: var(--advdw-warn, #dba617);
+}
+
+.advdw-card.is-critical {
+	--advdw-edge: var(--advdw-bad, #d63638);
+}
+
+.advdw-card.is-info {
+	--advdw-edge: #c3c4c7;
+}
+
+.advdw-card.is-warning .advdw-card-icon {
+	background: #fcf9e8;
+	color: #8a6d00;
+}
+
+.advdw-card.is-critical .advdw-card-icon {
+	background: #fcf0f1;
+	color: #b32d2e;
+}
+
+.advdw-card-status .advdw-item-meta .advdw-status {
+	vertical-align: -3px;
+}
+
+/* Brief highlight when jumping to a widget from its overview card. */
+.postbox.advdw-highlight {
+	box-shadow: 0 0 0 2px var(--wp-admin-theme-color, #2271b1);
+	transition: box-shadow 0.3s ease;
+}
+
+/* ---------- Overview: facts ---------- */
+
+/* The update status, admin email and search engines: one row when there's room. */
+.advdw-facts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 10px;
+}
+
+.advdw-facts .advdw-banner {
+	margin: 0;
+}
+
+.advdw-fact {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 12px;
+	background: var(--advdw-bg, #f6f7f7);
+	border: 1px solid var(--advdw-border, #dcdcde);
+	border-radius: var(--advdw-radius);
+	min-width: 0;
+}
+
+.advdw-fact > .dashicons {
+	flex: none;
+	color: var(--advdw-muted, #646970);
+}
+
+.advdw-fact > div {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.advdw-fact.is-warning,
+.advdw-fact.is-critical {
+	--advdw-edge: var(--advdw-warn, #dba617);
+	border-left: 3px solid var(--advdw-edge);
+	background: #fcf9e8;
+	background: linear-gradient(135deg, #fff 0%, color-mix(in srgb, var(--advdw-edge) 12%, #fff) 100%);
+}
+
+.advdw-fact.is-critical {
+	--advdw-edge: var(--advdw-bad, #d63638);
+	background: #fcf0f1;
+	background: linear-gradient(135deg, #fff 0%, color-mix(in srgb, var(--advdw-edge) 12%, #fff) 100%);
+}
+
+.advdw-fact-link {
+	flex: none;
+	font-size: 12px;
+}
+
+.advdw-icon-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 2px;
+	background: transparent;
+	color: var(--wp-admin-theme-color, #2271b1);
+	cursor: pointer;
+}
+
+.advdw-icon-button .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+}
+
+.advdw-icon-button:hover,
+.advdw-icon-button:focus {
+	background: #f0f6fc;
+	color: #135e96;
+}
+
+.advdw-icon-button:disabled .dashicons,
+.advdw-icon-button.updating-message .dashicons {
+	animation: rotation 1s infinite linear;
+}
+
+.advdw-icon-button.updating-message::before {
+	display: none;
+}
+
+
+/* ---------- Content widget ---------- */
+
+a.advdw-item-name {
+	text-decoration: none;
+}
+
+a.advdw-item-name:hover {
+	text-decoration: underline;
+}
+
+.advdw-content-total {
+	font-weight: 600;
+	font-size: 13px;
+	color: #1d2327;
+	font-variant-numeric: tabular-nums;
+	margin-right: 2px;
+}
+
+.advdw-content-latest {
+	flex-basis: 100%;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 4px;
+}
+
+.advdw-content-latest .dashicons {
+	font-size: 14px;
+	width: 14px;
+	height: 14px;
+}
+
+.advdw-content .advdw-items {
+	overflow: hidden;
+	border-radius: var(--advdw-radius);
+	border: 1px solid var(--advdw-border, #dcdcde);
+	margin-bottom: 8px;
+}
+
+.advdw-content .advdw-accordion .advdw-items {
+	border: 0;
+	margin: 0;
+}/* Error log accordion. */
+.advdw-log-head .advdw-log-file {
+	margin: 0 0 8px;
+}
+
+.advdw-log-head .advdw-toolbar {
+	margin: 8px 0 0;
+}
+
+.advdw-log-head #advdw-log-exposure .notice {
+	margin: 0 0 8px;
+}
+
+.advdw-debug .advdw-accordion .advdw-log-entries {
+	margin: 0;
+	border: 0;
+	border-top: 1px solid #f0f0f1;
+}
+
+/* Media size badge. */
+#advdw-media-size .dashicons {
+	font-size: 13px;
+	width: 13px;
+	height: 13px;
+	vertical-align: -2px;
+}
+
+/* Health: passed checks accordion. */
+.advdw-checks-passed {
+	margin-top: 12px;
+}
+
+.advdw-checks-passed .advdw-checks {
+	margin: 0;
+	padding: 0 12px;
+}
+
+/* ---------- Pills ---------- */
+
+.advdw-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 0 8px;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 18px;
+	border-radius: 9px;
+	white-space: nowrap;
+}
+
+.advdw-pill-alert {
+	background: #d63638;
+	color: #fff;
+}
+
+.advdw-pill-update {
+	background: var(--advdw-update-text, #b04b00);
+	color: #fff;
+}
+
+.advdw-pill-good {
+	background: #edfaef;
+	color: #007017;
+	padding-left: 4px;
+}
+
+.advdw-pill-good .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+}
+
+/* ---------- Tabs (Content widget) ---------- */
+
+.advdw-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 0 0 -1px;
+	padding: 0;
+	border-bottom: 1px solid var(--advdw-border, #dcdcde);
+	position: relative;
+	z-index: 1;
+}
+
+.advdw-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 6px 10px;
+	margin: 0 0 -1px;
+	font-size: 13px;
+	font-weight: 600;
+	color: #50575e;
+	background: var(--advdw-bg, #f6f7f7);
+	border: 1px solid var(--advdw-border, #dcdcde);
+	border-radius: var(--advdw-radius) var(--advdw-radius) 0 0;
+	cursor: pointer;
+}
+
+.advdw-tab .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	color: var(--advdw-muted, #646970);
+}
+
+.advdw-tab:hover {
+	background: #fff;
+	color: #1d2327;
+}
+
+.advdw-tab:focus-visible {
+	outline: 2px solid var(--wp-admin-theme-color, #2271b1);
+	outline-offset: -2px;
+}
+
+.advdw-tab[aria-selected="true"] {
+	background: #fff;
+	color: #1d2327;
+	border-bottom-color: #fff;
+}
+
+.advdw-tab[aria-selected="true"] .dashicons {
+	color: var(--wp-admin-theme-color, #2271b1);
+}
+
+.advdw-tab-count {
+	min-width: 16px;
+	padding: 0 5px;
+	font-size: 11px;
+	line-height: 16px;
+	text-align: center;
+	border-radius: 8px;
+	background: #dcdcde;
+	color: #1d2327;
+	font-weight: 600;
+}
+
+.advdw-tab[aria-selected="true"] .advdw-tab-count {
+	background: var(--wp-admin-theme-color, #2271b1);
+	color: #fff;
+}
+
+.advdw-tab-panel {
+	border: 1px solid var(--advdw-border, #dcdcde);
+	border-top: 0;
+	border-radius: 0 0 var(--advdw-radius) var(--advdw-radius);
+	padding: 0;
+}
+
+.advdw-tab-panel > .advdw-stats {
+	padding: 12px 12px 0;
+	margin: 0;
+}
+
+.advdw-content .advdw-tab-panel .advdw-items {
+	border: 0;
+	margin: 0;
+}
+
+.advdw-tab-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 12px;
+}
+
+.advdw-tab-footer .advdw-content-latest {
+	flex-basis: auto;
+}
+
+/* Tiles whose value is text rather than a short number. */
+.advdw-stat-text .advdw-stat-value {
+	font-size: 16px;
+	line-height: 1.3;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.advdw-stat-text .advdw-stat-sub {
+	white-space: normal;
+}
+
+/* Keep the Content tabs on one row in narrow dashboard columns. */
+.advdw-content {
+	container-type: inline-size;
+}
+
+.advdw-tabs {
+	flex-wrap: nowrap;
+}
+
+.advdw-tab {
+	flex: 1 1 auto;
+	justify-content: center;
+	white-space: nowrap;
+	min-width: 0;
+}
+
+@container (max-width: 520px) {
+	.advdw-tab {
+		padding: 6px 4px;
+		font-size: 12px;
+		gap: 3px;
+	}
+
+	.advdw-tab .dashicons {
+		display: none;
+	}
+}
+
+@media screen and (max-width: 782px) {
+	.advdw-item-actions {
+		justify-content: flex-start;
+		margin-left: 0;
+		flex-basis: 100%;
+	}
+
+	.advdw-check-value {
+		text-align: left;
+	}
+}
+
+/* ---------- Welcome banner ---------- */
+
+.advdw-welcome-banner {
+	--advdw-accent: var(--wp-admin-theme-color, #2271b1);
+	--advdw-accent-dark: var(--wp-admin-theme-color-darker-20, #135e96);
+	position: relative;
+	overflow: hidden;
+	margin: 16px 0 20px;
+	padding: 36px 40px;
+	border-radius: 8px;
+	color: #fff;
+	background:
+		radial-gradient(circle at 85% -20%, rgba(255, 255, 255, 0.28), transparent 45%),
+		radial-gradient(circle at 105% 110%, rgba(255, 255, 255, 0.18), transparent 40%),
+		linear-gradient(120deg, var(--advdw-accent-dark) 0%, var(--advdw-accent) 55%, #6c5ce7 100%);
+	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+}
+
+.advdw-welcome-banner[hidden] {
+	display: none;
+}
+
+/* Large faint dashboard icon as a backdrop. */
+.advdw-welcome-banner::after {
+	content: "\f226";
+	font-family: dashicons;
+	position: absolute;
+	top: -60px;
+	right: -30px;
+	font-size: 280px;
+	line-height: 1;
+	color: rgba(255, 255, 255, 0.08);
+	pointer-events: none;
+}
+
+.advdw-welcome-inner {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 28px;
+}
+
+.advdw-welcome-intro {
+	display: flex;
+	align-items: flex-start;
+	gap: 24px;
+}
+
+.advdw-welcome-badge.dashicons {
+	flex: none;
+	width: 64px;
+	height: 64px;
+	font-size: 36px;
+	line-height: 64px;
+	text-align: center;
+	border-radius: 16px;
+	background: rgba(255, 255, 255, 0.18);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+
+.advdw-welcome-banner .advdw-welcome-eyebrow {
+	margin: 0 0 6px;
+	font-size: 12px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	opacity: 0.85;
+}
+
+.advdw-welcome-banner h2.advdw-welcome-heading {
+	margin: 0 0 10px;
+	padding: 0;
+	font-size: 30px;
+	font-weight: 700;
+	line-height: 1.2;
+	color: #fff;
+}
+
+.advdw-welcome-banner .advdw-welcome-lead {
+	margin: 0 0 18px;
+	max-width: 760px;
+	font-size: 15px;
+	line-height: 1.6;
+	opacity: 0.92;
+}
+
+.advdw-welcome-features {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.advdw-welcome-features li {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	padding: 6px 12px;
+	border-radius: 999px;
+	font-size: 13px;
+	background: rgba(255, 255, 255, 0.16);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.advdw-welcome-features .dashicons {
+	width: 16px;
+	height: 16px;
+	font-size: 16px;
+}
+
+.advdw-welcome-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 18px;
+	margin: 0;
+}
+
+.advdw-welcome-banner .button.advdw-welcome-primary {
+	border: 0;
+	font-weight: 600;
+	color: var(--advdw-accent-dark);
+	background: #fff;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.advdw-welcome-banner .button.advdw-welcome-primary:hover,
+.advdw-welcome-banner .button.advdw-welcome-primary:focus {
+	color: var(--advdw-accent-dark);
+	background: #f0f6fc;
+}
+
+.advdw-welcome-banner .advdw-welcome-secondary {
+	font-weight: 600;
+	color: #fff;
+	text-decoration: none;
+}
+
+.advdw-welcome-banner .advdw-welcome-secondary:hover,
+.advdw-welcome-banner .advdw-welcome-secondary:focus {
+	color: #fff;
+	text-decoration: underline;
+}
+
+/* Settings strip: two settings side by side, buttons on the right. */
+
+.advdw-welcome-panel {
+	padding: 20px 24px;
+	border-radius: 8px;
+	color: #1d2327;
+	background: #fff;
+	box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+}
+
+.advdw-welcome-form {
+	display: grid;
+	grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 28px;
+}
+
+.advdw-welcome-setting {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+}
+
+.advdw-welcome-setting + .advdw-welcome-setting {
+	padding-left: 28px;
+	border-left: 1px solid #f0f0f1;
+}
+
+.advdw-welcome-setting input[type="checkbox"] {
+	flex: none;
+	margin: 2px 0 0;
+}
+
+.advdw-welcome-setting label strong {
+	display: block;
+	margin-bottom: 3px;
+	font-size: 14px;
+}
+
+/* "Enable for" radios. */
+fieldset.advdw-welcome-access {
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+	margin: 0;
+	padding-top: 0;
+	padding-right: 0;
+	padding-bottom: 0;
+	border-top: 0;
+	border-right: 0;
+	border-bottom: 0;
+}
+
+.advdw-welcome-access legend {
+	float: left;
+	width: 100%;
+	margin-bottom: 3px;
+	padding: 0;
+	font-size: 14px;
+}
+
+.advdw-access-choice {
+	display: block;
+	font-size: 13px;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+.advdw-access-choice input[type="radio"] {
+	margin: -2px 6px 0 0;
+}
+
+.advdw-welcome-access > span {
+	display: block;
+	font-size: 12px;
+	line-height: 1.5;
+	color: #646970;
+}
+
+.advdw-welcome-setting label span {
+	display: block;
+	font-size: 12px;
+	line-height: 1.5;
+	color: #646970;
+}
+
+.advdw-welcome-panel .advdw-welcome-actions {
+	flex-direction: column;
+	gap: 8px;
+}
+
+.advdw-welcome-panel .button.advdw-welcome-primary,
+.advdw-welcome-panel .button.advdw-welcome-primary:hover,
+.advdw-welcome-panel .button.advdw-welcome-primary:focus {
+	color: #fff;
+	background: var(--advdw-accent);
+	white-space: nowrap;
+}
+
+.advdw-welcome-panel .button.advdw-welcome-primary:hover {
+	background: var(--advdw-accent-dark);
+}
+
+.advdw-welcome-panel .advdw-welcome-secondary,
+.advdw-welcome-panel .advdw-welcome-secondary:hover,
+.advdw-welcome-panel .advdw-welcome-secondary:focus {
+	font-size: 13px;
+	color: var(--advdw-accent);
+}
+
+@media screen and (max-width: 1400px) {
+	.advdw-welcome-form {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+	}
+
+	.advdw-welcome-panel .advdw-welcome-actions {
+		grid-column: 1 / -1;
+		flex-direction: row;
+		gap: 18px;
+	}
+}
+
+@media screen and (max-width: 1100px) {
+	.advdw-welcome-form {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 18px;
+	}
+
+	.advdw-welcome-setting + .advdw-welcome-setting {
+		padding: 18px 0 0;
+		border-left: 0;
+		border-top: 1px solid #f0f0f1;
+	}
+}
+
+@media screen and (max-width: 782px) {
+	.advdw-welcome-form {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 18px;
+	}
+
+	.advdw-welcome-setting + .advdw-welcome-setting {
+		padding: 18px 0 0;
+		border-left: 0;
+		border-top: 1px solid #f0f0f1;
+	}
+}
+
+@media screen and (max-width: 782px) {
+	.advdw-welcome-banner {
+		padding: 24px 20px;
+	}
+
+	.advdw-welcome-badge.dashicons {
+		display: none;
+	}
+
+	.advdw-welcome-banner h2.advdw-welcome-heading {
+		font-size: 22px;
+	}
+}
+
+/* ---------- Widget titles ----------
+ * Plain WordPress headers with a small icon before the title. Core spreads
+ * the title's contents apart (for the "Configure" link), so pin them left.
+ */
+
+#dashboard-widgets .postbox[id^="advdw_"] .hndle {
+	justify-content: flex-start;
+	gap: 8px;
+}
+
+#dashboard-widgets .postbox[id^="advdw_"] .hndle::before {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	font: normal 20px/1 dashicons;
+	color: var(--advdw-muted, #646970);
+}
+
+#advdw_overview .hndle::before { content: "\f226"; }
+#advdw_plugins .hndle::before { content: "\f106"; }
+#advdw_themes .hndle::before { content: "\f100"; }
+#advdw_content .hndle::before { content: "\f105"; }
+#advdw_server .hndle::before { content: "\f17e"; }
+#advdw_debug .hndle::before { content: "\f475"; }
+#advdw_email .hndle::before { content: "\f466"; }
+#advdw_health .hndle::before { content: "\f487"; }
+#advdw_notices .hndle::before { content: "\f488"; }
+#advdw_debloat .hndle::before { content: "\f311"; }
+
+/* ---------- Four-column layout fallbacks ----------
+ * On narrower screens WordPress stacks columns 3 and 4 under column 2,
+ * which leaves the left side short. Put column 3 under column 1 instead.
+ */
+
+@media only screen and (min-width: 800px) and (max-width: 1499px) {
+	#wpbody-content #dashboard-widgets.metabox-holder #postbox-container-3 {
+		float: left;
+		clear: left;
+		width: 49.5%;
+	}
+
+	#wpbody-content #dashboard-widgets.metabox-holder #postbox-container-4 {
+		clear: right;
+	}
+}
+
+/* Three columns: column 4 goes under column 1. */
+@media only screen and (min-width: 1500px) and (max-width: 1800px) {
+	#wpbody-content #dashboard-widgets.metabox-holder #postbox-container-4 {
+		float: left;
+		clear: left;
+		width: 33%;
+	}
+}
+
+/* ---------- System Overview: full-width panel above the columns ---------- */
+
+/* Kept out of sight in its column until admin.js moves it above the columns. */
+.advdw-overview-is-wide #dashboard-widgets .postbox-container #advdw_overview {
+	display: none;
+}
+
+#dashboard-widgets .advdw-overview-wide {
+	display: flow-root;
+	margin: 0 8px;
+}
+
+/* Spacer between the overview and the columns: a faint line in the middle
+   of a gap that grows with the screen height. */
+#dashboard-widgets .advdw-overview-wide::after {
+	content: "";
+	display: block;
+	height: 1px;
+	margin: clamp(32px, 6vh, 80px) 0;
+	background: linear-gradient(90deg, transparent, #c3c4c7 15%, #c3c4c7 85%, transparent);
+}
+
+#dashboard-widgets .advdw-overview-wide .postbox {
+	margin-bottom: 0;
+}
+
+/* It isn't in a column, so it can't be moved up or down. */
+.advdw-overview-wide .handle-order-higher,
+.advdw-overview-wide .handle-order-lower {
+	display: none;
+}
+
+.js .advdw-overview-wide .postbox .hndle {
+	cursor: default;
+}
+
+.advdw-overview-wide .advdw-cards {
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.advdw-overview-wide .advdw-facts {
+	grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+/* ---------- "All clear" badge (Notices, De-bloat) ---------- */
+
+.advdw-allclear {
+	--advdw-edge: var(--advdw-good, #00a32a);
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 0 0 12px;
+	padding: 14px 16px;
+	border: 1px solid var(--advdw-border, #dcdcde);
+	border-left: 4px solid var(--advdw-edge);
+	border-radius: var(--advdw-radius, 6px);
+	background: #f6fbf7;
+	background: linear-gradient(135deg, #fff 0%, color-mix(in srgb, var(--advdw-edge) 12%, #fff) 100%);
+}
+
+.advdw-allclear[hidden] {
+	display: none;
+}
+
+.advdw-allclear > .dashicons {
+	flex: none;
+	width: 32px;
+	height: 32px;
+	font-size: 32px;
+	color: var(--advdw-edge);
+}
+
+.advdw-allclear > div {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.advdw-allclear strong {
+	font-size: 14px;
+	color: #1d2327;
+}
+
+.advdw-allclear span {
+	font-size: 12px;
+	color: var(--advdw-muted, #646970);
+}
+
+/* ---------- Notices widget ---------- */
+
+#advdw_notices .hndle .advdw-count-alert {
+	margin-left: 2px;
+	background: var(--advdw-bad, #d63638);
+	color: #fff;
+}
+
+#advdw_notices .hndle .advdw-count-alert[hidden] {
+	display: none;
+}
+
+.advdw-notices-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.advdw-notice-item {
+	margin: 0 0 10px;
+}
+
+/* Notices keep their own look, minus page-level spacing. Very tall
+   marketing banners scroll rather than take over the widget. */
+.advdw-notice-item > :not(.advdw-notice-actions) {
+	margin: 0 !important;
+	max-height: 260px;
+	overflow: auto;
+	box-sizing: border-box;
+	max-width: 100%;
+}
+
+.advdw-notice-item img {
+	max-width: 100%;
+	height: auto;
+}
+
+.advdw-notice-actions {
+	text-align: right;
+	font-size: 12px;
+	padding-top: 2px;
+}
+
+.advdw-notices [data-notices-hidden-list] .advdw-notice-item > :not(.advdw-notice-actions) {
+	opacity: 0.7;
+}
+
+.advdw-notices [data-notices-hidden-list] {
+	padding: 10px 12px 0;
+}
+
+/* ---------- De-bloat widget ---------- */
+
+.advdw-boxed {
+	overflow: hidden;
+	margin: 0 0 8px;
+	border: 1px solid var(--advdw-border, #dcdcde);
+	border-radius: var(--advdw-radius, 6px);
+}
+
+.advdw-debloat-pick {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	width: 100%;
+}
+
+.advdw-debloat-pick input {
+	margin-top: 2px;
+}
+
+.advdw-debloat-pick > span {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.advdw-debloat-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.advdw-debloat-message .notice {
+	margin: 0 0 12px;
+}
+
+.advdw-debloat .advdw-fact {
+	margin-top: 8px;
+}
+
+.advdw-debloat .advdw-fact > div {
+	gap: 2px;
+}
+
+.advdw-widget .button.advdw-button-danger {
+	color: #b32d2e;
+	border-color: #b32d2e;
+}
+
+.advdw-widget .button.advdw-button-danger:hover,
+.advdw-widget .button.advdw-button-danger:focus {
+	color: #fff;
+	background: #b32d2e;
+	border-color: #b32d2e;
+}
+
+/* Some components set their own display, which would override [hidden]. */
+.advdw-widget [hidden] {
+	display: none !important;
+}

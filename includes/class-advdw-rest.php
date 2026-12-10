@@ -164,6 +164,7 @@ class ADVDW_Rest {
 				'plugin'      => 'advanced-dashboard-widgets',
 				'version'     => ADVDW_VERSION,
 				'protocol'    => ADVDW_Crypto::PROTOCOL,
+				'home'        => home_url( '/' ),
 				'connect_url' => admin_url( 'options-general.php?page=' . ADVDW_Settings::PAGE ),
 			)
 		);

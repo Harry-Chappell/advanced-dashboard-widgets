@@ -23,7 +23,7 @@ This is the contract between **Advanced Dashboard Widgets** (ADW, installed on e
 
 | Method & route | Auth | Purpose |
 |---|---|---|
-| `GET /advdw/v1/hello` | none | Discovery: `{ plugin, version, protocol, connect_url }`. Lets the hub detect whether ADW is installed and where to send the user to approve. |
+| `GET /advdw/v1/hello` | none | Discovery: `{ plugin, version, protocol, home, connect_url }`. Lets the hub detect whether ADW is installed, the site's canonical address (`home`, after any redirects such as to `www.`), and where to send the user to approve. |
 | `POST /advdw/v1/pair/exchange` | one-time code + PKCE verifier | Hub-started pairing, step 3 (below). |
 | `GET /advdw/v1/summary` | signed (hub key) | The summary. Safe for the hub to store. |
 | `GET /advdw/v1/detail?sections=a,b` | signed (hub key) | Full live detail. **The hub must not store it.** Sections: `core, plugins, themes, content, server, database, domain, email, errors, health, debug`. Leave out `sections` for all of them. |

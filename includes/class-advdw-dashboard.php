@@ -1160,7 +1160,7 @@ class ADVDW_Dashboard {
 	 *
 	 * @return array [ status, notes[], release|null, summary ]
 	 */
-	private static function php_state() {
+	public static function php_state() {
 		$server     = ADVDW_Data::server();
 		$php_status = $server['php_secure'] ? ( $server['php_recommended'] && version_compare( $server['php'], $server['php_recommended'], '<' ) ? 'recommended' : 'good' ) : 'critical';
 		$summary    = 'good' === $php_status ? '' : __( 'Update recommended', 'advanced-dashboard-widgets' );

@@ -124,8 +124,11 @@ The summary carries counts, versions, dates and statuses only: no email addresse
   "schema": 1,
   "generated": 1765370000,
   "site":    { "url": "…", "name": "…", "adw_version": "1.1.0", "wp_version": "7.2", "php_version": "8.3.14",
-               "environment": "production", "multisite": false },
-  "updates": { "core": "7.2.1", "plugins": 3, "themes": 1, "translations": 0 },
+               "environment": "production", "multisite": false, "locale": "en_GB", "search_visible": true },
+  "php":     { "status": "recommended", "summary": "8.3.15 available" },
+  "theme":   { "name": "Twenty Twenty-Five", "version": "1.2", "parent": "" },
+  "updates": { "core": "7.2.1", "core_major": false, "plugins": 3, "themes": 1, "translations": 0,
+               "last_checked": 1765368000 },
   "plugins": { "total": 18, "active": 15, "inactive": 3 },
   "themes":  { "total": 2 },
   "errors":  { "day": 4, "counts": { "fatal": 1, "warning": 2, "notice": 0, "deprecated": 1, "database": 0, "other": 0 },
@@ -133,7 +136,7 @@ The summary carries counts, versions, dates and statuses only: no email addresse
   "health":  { "good": 20, "recommended": 3, "critical": 0, "checked": 1765360000 },
   "ssl":     { "valid_to": 1780000000, "trusted": true },
   "domain":  { "expires": 1790000000 },
-  "email":   { "failures_7d": 0, "last_success": 1765369000, "spf": "good", "dkim": "good", "dmarc": "recommended" },
+  "email":   { "provider": "WP Mail SMTP", "config_error": false, "failures_7d": 0, "last_success": 1765369000, "spf": "good", "dkim": "good", "dmarc": "recommended" },
   "server":  { "php_secure": true, "disk_free_ratio": 0.42 }
 }
 ```

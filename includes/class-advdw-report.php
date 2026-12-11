@@ -43,19 +43,29 @@ class ADVDW_Report {
 			'schema'    => self::SCHEMA,
 			'generated' => time(),
 			'site'      => array(
-				'url'         => home_url( '/' ),
-				'name'        => get_bloginfo( 'name' ),
-				'adw_version' => ADVDW_VERSION,
-				'wp_version'  => $core ? $core['version'] : null,
-				'php_version' => PHP_VERSION,
-				'environment' => wp_get_environment_type(),
-				'multisite'   => is_multisite(),
+				'url'            => home_url( '/' ),
+				'name'           => get_bloginfo( 'name' ),
+				'adw_version'    => ADVDW_VERSION,
+				'wp_version'     => $core ? $core['version'] : null,
+				'php_version'    => PHP_VERSION,
+				'environment'    => wp_get_environment_type(),
+				'multisite'      => is_multisite(),
+				'locale'         => get_locale(),
+				'search_visible' => (bool) get_option( 'blog_public' ),
 			),
+			'php'       => self::safely( array( __CLASS__, 'php_summary' ) ),
+			'theme'     => $themes && ! empty( $themes['active'] ) ? array(
+				'name'    => (string) $themes['active']['name'],
+				'version' => (string) $themes['active']['version'],
+				'parent'  => (string) $themes['active']['parent'],
+			) : null,
 			'updates'   => array(
 				'core'         => $core && $core['update'] ? $core['update']['version'] : null,
+				'core_major'   => $core && $core['update'] ? (bool) $core['update']['major'] : null,
 				'plugins'      => $plugins ? (int) $plugins['updates'] : null,
 				'themes'       => $themes ? (int) $themes['updates'] : null,
 				'translations' => $core ? (int) $core['translations'] : null,
+				'last_checked' => $core && $core['last_checked'] ? (int) $core['last_checked'] : null,
 			),
 			'plugins'   => $plugins ? array(
 				'total'    => (int) $plugins['total'],
@@ -80,6 +90,15 @@ class ADVDW_Report {
 				'php_secure'      => (bool) $server['php_secure'],
 				'disk_free_ratio' => $server['disk_free'] && $server['disk_total'] ? round( $server['disk_free'] / $server['disk_total'], 3 ) : null,
 			) : null,
+		);
+	}
+
+	/** PHP status as the System Overview shows it. */
+	public static function php_summary() {
+		$state = ADVDW_Dashboard::php_state();
+		return array(
+			'status'  => $state['status'],
+			'summary' => $state['summary'],
 		);
 	}
 
@@ -130,6 +149,8 @@ class ADVDW_Report {
 		$last = (int) get_option( ADVDW_Mail::SUCCESS_OPTION, 0 );
 
 		return array(
+			'provider'     => ! empty( $mail['primary']['name'] ) ? (string) $mail['primary']['name'] : null,
+			'config_error' => ! empty( $mail['config']['errors'] ),
 			'failures_7d'  => count( $failures ),
 			'last_success' => $last ? $last : null,
 			'spf'          => isset( $auth['spf']['status'] ) ? $auth['spf']['status'] : null,

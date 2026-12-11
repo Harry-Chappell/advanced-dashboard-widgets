@@ -113,6 +113,13 @@ check( 'rejects ftp', false === ADVDW_Connections::normalize_url( 'ftp://add.exa
 check( 'rejects empty', false === ADVDW_Connections::normalize_url( '' ) );
 $GLOBALS['env'] = 'local';
 check( 'allows http when local', 'http://add.local' === ADVDW_Connections::normalize_url( 'http://add.local' ) );
+check( 'site_root strips /wp-admin/', 'http://agma.local' === ADVDW_Connections::site_root( 'http://agma.local/wp-admin/' ) );
+check( 'site_root strips admin page and query', 'http://localhost:10059' === ADVDW_Connections::site_root( 'http://localhost:10059/wp-admin/plugins.php?x=1' ) );
+check( 'site_root strips wp-login.php', 'https://example.com' === ADVDW_Connections::site_root( 'example.com/wp-login.php' ) );
+check( 'site_root keeps a subfolder install', 'https://example.com/blog' === ADVDW_Connections::site_root( 'https://example.com/blog/wp-admin/' ) );
+check( 'site_root strips wp-json', 'https://example.com' === ADVDW_Connections::site_root( 'https://example.com/wp-json/advdw/v1/hello' ) );
+check( 'site_root leaves look-alike paths', 'https://example.com/wp-admins' === ADVDW_Connections::site_root( 'https://example.com/wp-admins' ) );
+check( 'site_root still rejects bad input', false === ADVDW_Connections::site_root( 'javascript:alert(1)' ) );
 $GLOBALS['env'] = 'production';
 
 /* ---------- Hub-started pairing: code exchange ---------- */

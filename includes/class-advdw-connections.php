@@ -196,6 +196,23 @@ class ADVDW_Connections {
 		return $scheme . '://' . $host . $port . $path;
 	}
 
+	/**
+	 * Normalizes an address a person typed or pasted into a site's root URL.
+	 * Anything from a WordPress path onwards is dropped, so
+	 * "example.com/wp-admin/plugins.php" becomes "https://example.com" and a
+	 * site in a subfolder ("example.com/blog/wp-login.php") keeps its folder.
+	 *
+	 * @param string $input Typed address.
+	 * @return string|false
+	 */
+	public static function site_root( $input ) {
+		$url = self::normalize_url( $input );
+		if ( ! $url ) {
+			return false;
+		}
+		return (string) preg_replace( '#/(?:wp-admin|wp-login\.php|wp-json|wp-content|wp-includes|wp-signup\.php|wp-cron\.php|xmlrpc\.php|index\.php)(?:/.*)?$#i', '', $url );
+	}
+
 	/** @return string scheme://host[:port] of a URL, lower case. */
 	public static function origin( $url ) {
 		$parts = wp_parse_url( (string) $url );
@@ -512,7 +529,7 @@ class ADVDW_Connections {
 			self::redirect_to_settings( 'error', 'disabled' );
 		}
 		$input = isset( $_POST['hub'] ) ? sanitize_text_field( wp_unslash( $_POST['hub'] ) ) : '';
-		$base  = self::normalize_url( $input );
+		$base  = self::site_root( $input );
 		if ( ! $base ) {
 			self::redirect_to_settings( 'error', 0 === stripos( $input, 'http://' ) ? 'insecure' : 'invalid' );
 		}

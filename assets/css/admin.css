@@ -1490,6 +1490,15 @@ a.advdw-stat:focus {
 	height: 16px;
 }
 
+/* Icon plus a short label, e.g. "Check now". */
+.advdw-icon-button.advdw-icon-button-text {
+	width: auto;
+	gap: 2px;
+	padding: 0 4px;
+	margin-left: 4px;
+	font-size: 12px;
+}
+
 .advdw-icon-button:hover,
 .advdw-icon-button:focus {
 	background: #f0f6fc;

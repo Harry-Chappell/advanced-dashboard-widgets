@@ -618,9 +618,10 @@ class ADVDW_Dashboard {
 								esc_html_e( 'Not checked for updates yet', 'advanced-dashboard-widgets' );
 							}
 							?>
-							<button type="button" class="advdw-icon-button advdw-check-updates" title="<?php esc_attr_e( 'Check for updates now', 'advanced-dashboard-widgets' ); ?>">
-								<span class="dashicons dashicons-update" aria-hidden="true"></span>
-								<span class="screen-reader-text"><?php esc_html_e( 'Check for updates now', 'advanced-dashboard-widgets' ); ?></span>
+							<?php // A reload arrow, not the update icon: this only checks, it never installs anything. ?>
+							<button type="button" class="advdw-icon-button advdw-icon-button-text advdw-check-updates" title="<?php esc_attr_e( 'Check for updates now (nothing is installed)', 'advanced-dashboard-widgets' ); ?>">
+								<span class="dashicons dashicons-image-rotate" aria-hidden="true"></span>
+								<span><?php esc_html_e( 'Check now', 'advanced-dashboard-widgets' ); ?></span>
 							</button>
 						</span>
 					</div>

@@ -4,7 +4,8 @@
  *
  * Only /hello and /pair/exchange are reachable without a signature; the
  * exchange needs a one-time code an administrator approved. Everything
- * else needs a request signed by a connected dashboard.
+ * else needs a request signed by a connected dashboard, and /update also
+ * needs a connection an administrator here allowed to install updates.
  *
  * @package AdvancedDashboardWidgets
  */
@@ -71,6 +72,15 @@ class ADVDW_Rest {
 						'sanitize_callback' => 'sanitize_text_field',
 					),
 				),
+			)
+		);
+		register_rest_route(
+			self::NS,
+			'/update',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'update' ),
+				'permission_callback' => array( __CLASS__, 'verify_signature' ), // Update access is checked in ADVDW_Remote_Update::run().
 			)
 		);
 		register_rest_route(
@@ -179,14 +189,30 @@ class ADVDW_Rest {
 
 	public static function summary() {
 		ADVDW_Connections::log( 'summary', self::$connection['id'], self::$connection['hub_url'] );
-		return self::respond( ADVDW_Report::summary() );
+		return self::respond( array_merge( ADVDW_Report::summary(), array( 'access' => ADVDW_Connections::effective_access( self::$connection ) ) ) );
 	}
 
 	/** @param WP_REST_Request $request Request. */
 	public static function detail( $request ) {
 		$sections = array_filter( array_map( 'trim', explode( ',', (string) $request->get_param( 'sections' ) ) ) );
 		ADVDW_Connections::log( 'detail', self::$connection['id'], self::$connection['hub_url'] );
-		return self::respond( ADVDW_Report::detail( $sections, self::$connection ) );
+		return self::respond( array_merge( ADVDW_Report::detail( $sections, self::$connection ), array( 'access' => ADVDW_Connections::effective_access( self::$connection ) ) ) );
+	}
+
+	/**
+	 * Installs one offered update (POST /update, body {type, item}).
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public static function update( $request ) {
+		$params = $request->get_json_params();
+		$params = is_array( $params ) ? $params : array();
+		$result = ADVDW_Remote_Update::run(
+			self::$connection,
+			isset( $params['type'] ) && is_string( $params['type'] ) ? $params['type'] : '',
+			isset( $params['item'] ) && is_string( $params['item'] ) ? $params['item'] : ''
+		);
+		return is_wp_error( $result ) ? $result : self::respond( $result );
 	}
 
 	public static function disconnect() {

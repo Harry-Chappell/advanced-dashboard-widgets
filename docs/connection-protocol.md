@@ -6,7 +6,7 @@ This is the contract between **Advanced Dashboard Widgets** (ADW, installed on e
 
 - **Nothing is connected until an administrator approves it** on the client site (ADW) *and* a 2FA-authenticated user approves it on the hub (ADD).
 - **No shared secrets.** Each side has its own Ed25519 key pair and holds only the other side's *public* key. A leaked client-site database cannot be used to control that site.
-- **The client site decides what the hub may do.** It holds an access level (`read` is the only level in protocol 1; `updates` is reserved for later) and enforces it on every request.
+- **The client site decides what the hub may do.** It holds an access level, `read` or `update`, and enforces it on every request. New connections are `read` unless the approving administrator ticks "Also allow this dashboard to install updates"; an administrator can change it later in the Connections table. The hub can never raise its own access.
 - **Request-only data.** The hub pulls data when a user asks for it. Full detail is shown and discarded. Only the *summary* is kept by the hub between requests. Its only personal data is the site's admin email address.
 - **HTTPS only.** Plain HTTP is refused unless the site's environment type is `local` or `development`, or `ADVDW_ALLOW_INSECURE_CONNECTIONS` is defined as `true`.
 
@@ -27,6 +27,7 @@ This is the contract between **Advanced Dashboard Widgets** (ADW, installed on e
 | `POST /advdw/v1/pair/exchange` | one-time code + PKCE verifier | Hub-started pairing, step 3 (below). |
 | `GET /advdw/v1/summary` | signed (hub key) | The summary. Safe for the hub to store. |
 | `GET /advdw/v1/detail?sections=a,b` | signed (hub key) | Full live detail. **The hub must not store it.** Sections: `core, plugins, themes, content, server, database, domain, email, errors, health, debug`. Leave out `sections` for all of them. |
+| `POST /advdw/v1/update` | signed (hub key) + `update` access | Installs one offered update. Body `{ "type": "plugin" \| "theme" \| "core" \| "translations", "item": "<plugin file \| theme stylesheet \| core version \| empty>" }`. See *Remote updates*. |
 | `POST /advdw/v1/disconnect` | signed (hub key) | Hub removes this site. The site deletes the connection. |
 
 Approval screen (browser): `{admin}/options-general.php?page=advanced-dashboard-widgets&advdw-connect=1&hub=…&state=…&challenge=…&return=…`
@@ -115,6 +116,27 @@ The receiver rejects a request if any of these is true:
 
 The hub uses one key pair for every site. The connection id and audience in the canonical string stop a request signed for one site being replayed against another.
 
+## Remote updates
+
+Only for a connection whose access is `update`. The site checks, in order:
+
+1. The connection's **effective access** is `update`: it was granted by an administrator (`update_by`) who still has `manage_options` and at least one update capability, remote updates aren't turned off (`ADVDW_DISABLE_REMOTE_UPDATES`, the `advdw_remote_updates_enabled` filter, or `DISALLOW_FILE_MODS`). Otherwise `403 advdw_no_update_access`, logged as *Update refused*.
+2. `type` is known and `item` is a plain file or slug (no `..`, no URL). Otherwise `400 advdw_bad_update`.
+3. The granting user has the capability for this type (`update_plugins`, `update_themes`, `update_core`, `update_languages`). Otherwise `403 advdw_no_capability`.
+4. No other remote update is running on the site. Otherwise `409 advdw_update_busy`.
+
+It then installs the item **as the granting user**, using WordPress's own upgraders, and only if WordPress.org already offers it in the site's update transients (`update_plugins`, `update_themes`, `get_core_updates()`, `wp_get_translation_updates()`). There is no way to name a package. The response is:
+
+```json
+{ "ok": true, "type": "plugin", "item": "akismet/akismet.php", "name": "Akismet", "from": "5.3", "to": "5.4", "error": "", "error_code": "" }
+```
+
+A failed install returns `200` with `ok: false` and the upgrader's message. Each result is logged on the site (*Update installed* / *Update failed*, with the item and versions).
+
+`summary` and `detail` responses include `"access": "read" | "update"` (the effective access), so the hub learns about a change on its next request.
+
+The hub drives updates one request per item, so no cron or background job is needed and it can show progress live. It asks the user to confirm first, needs a login within the last 15 minutes to start a run (then a run token valid for 30 minutes), and waits up to 10 minutes per item.
+
 ## Summary (schema 1)
 
 The summary carries counts, versions, dates and statuses, plus the site's admin email address and icon URL: no other email addresses, usernames, log contents or credentials. The hub may store it.
@@ -146,4 +168,4 @@ Any value can be `null` when it's unknown. The hub must cope with keys being add
 
 ## Errors
 
-Errors are standard WordPress REST error objects. Codes: `advdw_disabled`, `advdw_insecure`, `advdw_bad_signature`, `advdw_unknown_key`, `advdw_stale`, `advdw_replay`, `advdw_bad_code`, `advdw_forbidden`.
+Errors are standard WordPress REST error objects. Codes: `advdw_disabled`, `advdw_insecure`, `advdw_bad_signature`, `advdw_unknown_key`, `advdw_stale`, `advdw_replay`, `advdw_bad_code`, `advdw_forbidden`, `advdw_no_update_access`, `advdw_no_capability`, `advdw_bad_update`, `advdw_update_busy`.

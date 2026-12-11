@@ -35,6 +35,7 @@ require_once ADVDW_DIR . 'includes/class-advdw-crypto.php';
 require_once ADVDW_DIR . 'includes/class-advdw-connections.php';
 require_once ADVDW_DIR . 'includes/class-advdw-report.php';
 require_once ADVDW_DIR . 'includes/class-advdw-rest.php';
+require_once ADVDW_DIR . 'includes/class-advdw-remote-update.php';
 
 /**
  * Capability required to see the widgets and the error log viewer.

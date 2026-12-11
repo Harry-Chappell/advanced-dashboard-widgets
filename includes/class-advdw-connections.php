@@ -31,6 +31,7 @@ class ADVDW_Connections {
 		add_action( 'admin_post_advdw_connect_start', array( __CLASS__, 'handle_start' ) );
 		add_action( 'admin_post_advdw_connect_return', array( __CLASS__, 'handle_return' ) );
 		add_action( 'admin_post_advdw_disconnect', array( __CLASS__, 'handle_disconnect' ) );
+		add_action( 'admin_post_advdw_connection_access', array( __CLASS__, 'handle_access' ) );
 	}
 
 	/**
@@ -58,11 +59,67 @@ class ADVDW_Connections {
 		return (bool) apply_filters( 'advdw_allow_insecure_connections', $allow );
 	}
 
-	/** Access levels the site can grant. Protocol 1 has read only. */
+	/**
+	 * Access levels the site can grant. New connections are read only;
+	 * an administrator here can also let a dashboard install updates.
+	 */
 	public static function access_levels() {
 		return array(
-			'read' => __( 'Read only', 'advanced-dashboard-widgets' ),
+			'read'   => __( 'Read only', 'advanced-dashboard-widgets' ),
+			'update' => __( 'Read and install updates', 'advanced-dashboard-widgets' ),
 		);
+	}
+
+	/**
+	 * Whether a user may let a dashboard install updates. Updates then run
+	 * as that user, so they need the update capabilities themselves.
+	 *
+	 * @param int|null $user_id User (current user if null).
+	 * @return bool
+	 */
+	public static function can_grant_updates( $user_id = null ) {
+		$user_id = null === $user_id ? get_current_user_id() : (int) $user_id;
+		if ( ! $user_id || ! user_can( $user_id, 'manage_options' ) ) {
+			return false;
+		}
+		foreach ( array( 'update_plugins', 'update_themes', 'update_core', 'update_languages' ) as $cap ) {
+			if ( user_can( $user_id, $cap ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Remote updates can be turned off for every connection with
+	 * define( 'ADVDW_DISABLE_REMOTE_UPDATES', true ) or the
+	 * 'advdw_remote_updates_enabled' filter.
+	 *
+	 * @return bool
+	 */
+	public static function updates_allowed() {
+		if ( defined( 'ADVDW_DISABLE_REMOTE_UPDATES' ) && ADVDW_DISABLE_REMOTE_UPDATES ) {
+			return false;
+		}
+		if ( defined( 'DISALLOW_FILE_MODS' ) && DISALLOW_FILE_MODS ) {
+			return false;
+		}
+		return (bool) apply_filters( 'advdw_remote_updates_enabled', true );
+	}
+
+	/**
+	 * The access a connection actually has right now: 'update' only while
+	 * remote updates are allowed and the user who granted it still can.
+	 *
+	 * @param array $connection Connection.
+	 * @return string
+	 */
+	public static function effective_access( $connection ) {
+		if ( isset( $connection['access'] ) && 'update' === $connection['access'] && self::updates_allowed()
+			&& ! empty( $connection['update_by'] ) && self::can_grant_updates( (int) $connection['update_by'] ) ) {
+			return 'update';
+		}
+		return 'read';
 	}
 
 	/* ------------------------------------------------------------------
@@ -121,6 +178,7 @@ class ADVDW_Connections {
 			'site_public' => $keys['public'],
 			'site_secret' => ADVDW_Crypto::seal( $keys['secret'] ),
 			'access'      => $access,
+			'update_by'   => 'update' === $access ? (int) $user : 0,
 			'created'     => time(),
 			'created_by'  => (int) $user,
 			'last_seen'   => 0,
@@ -131,7 +189,7 @@ class ADVDW_Connections {
 	 * Activity log
 	 * ------------------------------------------------------------------ */
 
-	public static function log( $event, $connection_id = '', $hub = '' ) {
+	public static function log( $event, $connection_id = '', $hub = '', $detail = '' ) {
 		$log = get_option( self::LOG_OPTION, array() );
 		$log = is_array( $log ) ? $log : array();
 		array_unshift(
@@ -141,7 +199,8 @@ class ADVDW_Connections {
 				'event' => sanitize_key( $event ),
 				'id'    => (string) $connection_id,
 				'hub'   => (string) $hub,
-				'user'  => get_current_user_id(),
+				'user'   => get_current_user_id(),
+				'detail' => mb_substr( sanitize_text_field( (string) $detail ), 0, 200 ),
 			)
 		);
 		update_option( self::LOG_OPTION, array_slice( $log, 0, self::LOG_SIZE ), false );
@@ -156,6 +215,11 @@ class ADVDW_Connections {
 			'disconnected'     => __( 'Disconnected from this site', 'advanced-dashboard-widgets' ),
 			'disconnected_hub' => __( 'Disconnected by the dashboard', 'advanced-dashboard-widgets' ),
 			'rejected'         => __( 'Request rejected (invalid signature)', 'advanced-dashboard-widgets' ),
+			'access_update'    => __( 'Allowed to install updates', 'advanced-dashboard-widgets' ),
+			'access_read'      => __( 'Changed to read only', 'advanced-dashboard-widgets' ),
+			'update_done'      => __( 'Update installed', 'advanced-dashboard-widgets' ),
+			'update_failed'    => __( 'Update failed', 'advanced-dashboard-widgets' ),
+			'update_refused'   => __( 'Update refused', 'advanced-dashboard-widgets' ),
 		);
 		return isset( $labels[ $event ] ) ? $labels[ $event ] : $event;
 	}
@@ -400,7 +464,8 @@ class ADVDW_Connections {
 					</ul>
 					<h2><?php esc_html_e( 'It can\'t:', 'advanced-dashboard-widgets' ); ?></h2>
 					<ul style="list-style:disc;padding-left:1.5em">
-						<li><?php esc_html_e( 'Change anything on this site, log in, or see any passwords.', 'advanced-dashboard-widgets' ); ?></li>
+						<li><?php esc_html_e( 'Log in, see any passwords, or change settings or content.', 'advanced-dashboard-widgets' ); ?></li>
+						<li><?php esc_html_e( 'Install updates, unless you tick the box below.', 'advanced-dashboard-widgets' ); ?></li>
 					</ul>
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 						<input type="hidden" name="action" value="advdw_connect_approve">
@@ -408,8 +473,17 @@ class ADVDW_Connections {
 						<?php foreach ( array( 'hub', 'state', 'challenge', 'return' ) as $key ) : ?>
 							<input type="hidden" name="<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( $params[ $key ] ); ?>">
 						<?php endforeach; ?>
-						<input type="hidden" name="access" value="read">
-						<p><?php esc_html_e( 'Access level:', 'advanced-dashboard-widgets' ); ?> <strong><?php echo esc_html( self::access_levels()['read'] ); ?></strong></p>
+						<?php if ( self::updates_allowed() && self::can_grant_updates() ) : ?>
+							<p>
+								<label>
+									<input type="checkbox" name="allow_updates" value="1">
+									<?php esc_html_e( 'Also allow this dashboard to install updates', 'advanced-dashboard-widgets' ); ?>
+								</label>
+								<br><span class="description"><?php esc_html_e( 'Only updates WordPress.org already offers this site (WordPress, plugins, themes and translations), installed as you. Nothing else can be installed. You can turn this off at any time.', 'advanced-dashboard-widgets' ); ?></span>
+							</p>
+						<?php else : ?>
+							<p><?php esc_html_e( 'Access level:', 'advanced-dashboard-widgets' ); ?> <strong><?php echo esc_html( self::access_levels()['read'] ); ?></strong></p>
+						<?php endif; ?>
 						<p>
 							<button type="submit" name="decision" value="approve" class="button button-primary button-hero"><?php esc_html_e( 'Approve connection', 'advanced-dashboard-widgets' ); ?></button>
 							<button type="submit" name="decision" value="cancel" class="button button-hero"><?php esc_html_e( 'Cancel', 'advanced-dashboard-widgets' ); ?></button>
@@ -447,13 +521,15 @@ class ADVDW_Connections {
 			self::redirect_to_settings( 'error', $hub->get_error_code() );
 		}
 
+		$access = ! empty( $_POST['allow_updates'] ) && self::updates_allowed() && self::can_grant_updates() ? 'update' : 'read';
+
 		$code = ADVDW_Crypto::random( 32 );
 		set_transient(
 			'advdw_pc_' . ADVDW_Crypto::code_hash( $code ),
 			array(
 				'challenge' => $params['challenge'],
 				'hub'       => $hub,
-				'access'    => 'read',
+				'access'    => $access,
 				'user'      => get_current_user_id(),
 			),
 			self::CODE_TTL
@@ -498,6 +574,9 @@ class ADVDW_Connections {
 		$connection = self::create( $pending['hub'], $pending['access'], $pending['user'] );
 		self::save( $connection );
 		self::log( 'paired', $connection['id'], $connection['hub_url'] );
+		if ( 'update' === $connection['access'] ) {
+			self::log( 'access_update', $connection['id'], $connection['hub_url'] );
+		}
 
 		return self::site_details( $connection );
 	}
@@ -511,7 +590,7 @@ class ADVDW_Connections {
 			'site_name'       => get_bloginfo( 'name' ),
 			'api'             => get_rest_url(),
 			'site_public_key' => $connection['site_public'],
-			'access'          => $connection['access'],
+			'access'          => self::effective_access( $connection ),
 			'adw_version'     => ADVDW_VERSION,
 		);
 	}
@@ -649,6 +728,28 @@ class ADVDW_Connections {
 		self::redirect_to_settings( 'disconnected' );
 	}
 
+	/** Turn a connection's update access on or off (settings page). */
+	public static function handle_access() {
+		$id = isset( $_POST['connection'] ) ? sanitize_text_field( wp_unslash( $_POST['connection'] ) ) : '';
+		check_admin_referer( 'advdw_access_' . $id );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'advanced-dashboard-widgets' ), 403 );
+		}
+		$connection = self::get( $id );
+		$access     = isset( $_POST['access'] ) ? sanitize_key( wp_unslash( $_POST['access'] ) ) : '';
+		if ( ! $connection || ! in_array( $access, array( 'read', 'update' ), true ) ) {
+			self::redirect_to_settings( 'error', 'invalid' );
+		}
+		if ( 'update' === $access && ( ! self::updates_allowed() || ! self::can_grant_updates() ) ) {
+			self::redirect_to_settings( 'error', 'cant_grant' );
+		}
+		$connection['access']    = $access;
+		$connection['update_by'] = 'update' === $access ? get_current_user_id() : 0;
+		self::save( $connection );
+		self::log( 'access_' . $access, $id, $connection['hub_url'] );
+		self::redirect_to_settings( 'access_' . $access );
+	}
+
 	/** Lets the hub know straight away. Best effort: the hub also finds out on its next request. */
 	private static function notify_hub_disconnected( $connection ) {
 		$secret = ADVDW_Crypto::unseal( $connection['site_secret'] );
@@ -686,6 +787,7 @@ class ADVDW_Connections {
 			'protocol'        => __( 'That dashboard needs a different version of Advanced Dashboard Widgets. Update both and try again.', 'advanced-dashboard-widgets' ),
 			'expired'         => __( 'The connection request expired or was started by someone else. Please start again.', 'advanced-dashboard-widgets' ),
 			'exchange_failed' => __( 'The dashboard didn\'t complete the connection. Please try again.', 'advanced-dashboard-widgets' ),
+			'cant_grant'      => __( 'Only an administrator who can install updates can allow a dashboard to install them, and remote updates must not be turned off on this site.', 'advanced-dashboard-widgets' ),
 		);
 		return isset( $messages[ $code ] ) ? $messages[ $code ] : $messages['invalid'];
 	}
@@ -700,6 +802,8 @@ class ADVDW_Connections {
 			'connected'    => array( 'success', __( 'Connected. This site now appears in your dashboard.', 'advanced-dashboard-widgets' ) ),
 			'disconnected' => array( 'success', __( 'Disconnected. The dashboard can no longer request information from this site.', 'advanced-dashboard-widgets' ) ),
 			'cancelled'    => array( 'info', __( 'The connection was cancelled.', 'advanced-dashboard-widgets' ) ),
+			'access_update' => array( 'success', __( 'The dashboard can now install updates on this site. They run as you.', 'advanced-dashboard-widgets' ) ),
+			'access_read'   => array( 'success', __( 'The dashboard is now read only.', 'advanced-dashboard-widgets' ) ),
 			'error'        => array( 'error', self::error_message( $err ) ),
 		);
 		if ( isset( $notices[ $msg ] ) ) {
@@ -712,7 +816,7 @@ class ADVDW_Connections {
 		$date_format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
 		?>
 		<h2 id="advdw-connections"><?php esc_html_e( 'Connections', 'advanced-dashboard-widgets' ); ?></h2>
-		<p><?php esc_html_e( 'Connect this site to an Advanced Dashboard Dashboard to see it alongside your other sites. A dashboard can only read information. Full details are fetched when someone views them and are not stored by the dashboard.', 'advanced-dashboard-widgets' ); ?></p>
+		<p><?php esc_html_e( 'Connect this site to an Advanced Dashboard Dashboard to see it alongside your other sites. A dashboard can only read information unless you allow it to install updates. Full details are fetched when someone views them and are not stored by the dashboard.', 'advanced-dashboard-widgets' ); ?></p>
 
 		<?php if ( ! self::enabled() ) : ?>
 			<div class="notice notice-warning inline"><p><?php echo esc_html( self::error_message( 'disabled' ) ); ?></p></div>
@@ -740,7 +844,39 @@ class ADVDW_Connections {
 					?>
 					<tr>
 						<td><strong><?php echo esc_html( $connection['hub_name'] ); ?></strong><br><code><?php echo esc_html( wp_parse_url( $connection['hub_url'], PHP_URL_HOST ) ); ?></code></td>
-						<td><?php echo esc_html( isset( $levels[ $connection['access'] ] ) ? $levels[ $connection['access'] ] : $connection['access'] ); ?></td>
+						<td>
+							<?php
+							$effective = self::effective_access( $connection );
+							echo esc_html( $levels[ $effective ] );
+							if ( 'update' === $effective ) :
+								$granter = get_userdata( (int) $connection['update_by'] );
+								if ( $granter ) :
+									?>
+									<br><span class="description">
+									<?php
+									/* translators: %s: username */
+									echo esc_html( sprintf( __( 'Updates run as %s', 'advanced-dashboard-widgets' ), $granter->user_login ) );
+									?>
+									</span>
+									<?php
+								endif;
+							elseif ( 'update' === $connection['access'] ) :
+								?>
+								<br><span class="description"><?php esc_html_e( 'Update access is paused: the user who allowed it can no longer install updates, or remote updates are turned off.', 'advanced-dashboard-widgets' ); ?></span>
+								<?php
+							endif;
+							$next = 'update' === $effective ? 'read' : 'update';
+							if ( 'read' === $next || ( self::updates_allowed() && self::can_grant_updates() ) ) :
+								?>
+								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:4px">
+									<input type="hidden" name="action" value="advdw_connection_access">
+									<input type="hidden" name="connection" value="<?php echo esc_attr( $connection['id'] ); ?>">
+									<input type="hidden" name="access" value="<?php echo esc_attr( $next ); ?>">
+									<?php wp_nonce_field( 'advdw_access_' . $connection['id'] ); ?>
+									<button type="submit" class="button button-small"><?php echo 'update' === $next ? esc_html__( 'Allow updates', 'advanced-dashboard-widgets' ) : esc_html__( 'Make read only', 'advanced-dashboard-widgets' ); ?></button>
+								</form>
+							<?php endif; ?>
+						</td>
 						<td>
 							<?php echo esc_html( wp_date( $date_format, (int) $connection['created'] ) ); ?>
 							<?php if ( $user ) : ?>
@@ -790,7 +926,12 @@ class ADVDW_Connections {
 					<?php foreach ( array_slice( $log, 0, 50 ) as $entry ) : ?>
 						<tr>
 							<td style="width:12em"><?php echo esc_html( wp_date( $date_format, (int) $entry['time'] ) ); ?></td>
-							<td><?php echo esc_html( self::event_label( $entry['event'] ) ); ?></td>
+							<td>
+								<?php echo esc_html( self::event_label( $entry['event'] ) ); ?>
+								<?php if ( ! empty( $entry['detail'] ) ) : ?>
+									<br><span class="description"><?php echo esc_html( $entry['detail'] ); ?></span>
+								<?php endif; ?>
+							</td>
 							<td><code><?php echo esc_html( $entry['hub'] ? wp_parse_url( $entry['hub'], PHP_URL_HOST ) : '' ); ?></code></td>
 						</tr>
 					<?php endforeach; ?>

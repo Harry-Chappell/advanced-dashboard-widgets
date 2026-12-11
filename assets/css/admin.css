@@ -2348,3 +2348,9 @@ fieldset.advdw-welcome-access {
 .advdw-widget [hidden] {
 	display: none !important;
 }
+
+/* Dashicons' rotate arrow points anticlockwise; mirror it so "check now" reads as a clockwise refresh. */
+.advdw-check-updates .dashicons-image-rotate::before {
+	display: inline-block;
+	transform: scaleX(-1);
+}

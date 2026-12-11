@@ -55,10 +55,18 @@ function sanitize_text_field( $s ) { return trim( $s ); }
 function esc_url_raw( $s ) { return $s; }
 function wp_unslash( $s ) { return $s; }
 function wp_json_encode( $x ) { return json_encode( $x ); }
+// Users: 1 = admin who can update, 2 = admin who can't install updates, 3 = editor.
+$GLOBALS['caps'] = array(
+	1 => array( 'manage_options', 'update_plugins', 'update_themes', 'update_core', 'update_languages' ),
+	2 => array( 'manage_options' ),
+	3 => array( 'edit_posts' ),
+);
+function user_can( $u, $cap ) { return isset( $GLOBALS['caps'][ $u ] ) && in_array( $cap, $GLOBALS['caps'][ $u ], true ); }
 
 require __DIR__ . '/../includes/class-advdw-crypto.php';
 require __DIR__ . '/../includes/class-advdw-connections.php';
 require __DIR__ . '/../includes/class-advdw-rest.php';
+require __DIR__ . '/../includes/class-advdw-remote-update.php';
 
 $pass = 0;
 $fail = 0;
@@ -202,6 +210,34 @@ check( 'unsigned request rejected', is_wp_error( ADVDW_Rest::verify_signature( $
 ADVDW_Connections::delete( $id );
 $r = ADVDW_Rest::verify_signature( $req( $hub['secret'] ) );
 check( 'deleted connection rejected', is_wp_error( $r ) && 'advdw_unknown_key' === $r->get_error_code() );
+
+/* ---------- Update access ---------- */
+check( 'admin with update caps can grant', ADVDW_Connections::can_grant_updates( 1 ) );
+check( 'admin without update caps cannot grant', ! ADVDW_Connections::can_grant_updates( 2 ) );
+check( 'editor cannot grant', ! ADVDW_Connections::can_grant_updates( 3 ) );
+check( 'nobody cannot grant', ! ADVDW_Connections::can_grant_updates( 0 ) );
+$conn = array( 'id' => 'c1', 'hub_url' => 'https://add.example.com', 'access' => 'update', 'update_by' => 1 );
+check( 'granted connection can update', 'update' === ADVDW_Connections::effective_access( $conn ) );
+check( 'read connection is read', 'read' === ADVDW_Connections::effective_access( array_merge( $conn, array( 'access' => 'read' ) ) ) );
+check( 'update without granter is read', 'read' === ADVDW_Connections::effective_access( array_merge( $conn, array( 'update_by' => 0 ) ) ) );
+check( 'granter who lost caps pauses access', 'read' === ADVDW_Connections::effective_access( array_merge( $conn, array( 'update_by' => 2 ) ) ) );
+check( 'old connection without update_by is read', 'read' === ADVDW_Connections::effective_access( array( 'id' => 'x', 'access' => 'read' ) ) );
+
+$r = ADVDW_Remote_Update::run( array_merge( $conn, array( 'access' => 'read' ) ), 'plugin', 'akismet/akismet.php' );
+check( 'read-only connection refused', is_wp_error( $r ) && 'advdw_no_update_access' === $r->get_error_code() );
+check( 'refusal logged', 'update_refused' === get_option( 'advdw_connection_log' )[0]['event'] );
+$r = ADVDW_Remote_Update::run( $conn, 'install', 'evil/evil.php' );
+check( 'unknown type refused', is_wp_error( $r ) && 'advdw_bad_update' === $r->get_error_code() );
+$r = ADVDW_Remote_Update::run( $conn, 'plugin', '../../wp-config.php' );
+check( 'path traversal refused', is_wp_error( $r ) && 'advdw_bad_update' === $r->get_error_code() );
+$r = ADVDW_Remote_Update::run( $conn, 'plugin', 'https://evil.example.com/x.zip' );
+check( 'URL as item refused', is_wp_error( $r ) && 'advdw_bad_update' === $r->get_error_code() );
+$r = ADVDW_Remote_Update::run( $conn, 'plugin', '' );
+check( 'empty item refused', is_wp_error( $r ) && 'advdw_bad_update' === $r->get_error_code() );
+$GLOBALS['trans']['advdw_remote_update_lock'] = 1;
+$r = ADVDW_Remote_Update::run( $conn, 'plugin', 'akismet/akismet.php' );
+check( 'second update while one runs refused', is_wp_error( $r ) && 'advdw_update_busy' === $r->get_error_code() );
+unset( $GLOBALS['trans']['advdw_remote_update_lock'] );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

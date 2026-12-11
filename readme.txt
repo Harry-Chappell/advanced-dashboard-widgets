@@ -67,7 +67,7 @@ Advanced Dashboard Widgets replaces guesswork with a clear, at-a-glance picture 
 **Connect to Advanced Dashboard Dashboard (optional)**
 
 * See this site alongside your other sites in Advanced Dashboard Dashboard, a hub you host yourself
-* Off until an administrator approves a connection. Connections are read only: the dashboard can't change anything, log in or see passwords
+* Off until an administrator approves a connection. Connections are read only unless an administrator also allows the dashboard to install updates. A dashboard can never log in, see passwords, or change settings or content
 * Every request from the dashboard is signed and checked, and appears in a connection activity log
 * Disconnect at any time under Settings → Dashboard Widgets
 
@@ -111,6 +111,8 @@ When connected, only the dashboard you approved can request information, and eve
 
 * A summary: WordPress, PHP and plugin versions, update counts, error counts, health check results, SSL, domain and email status, the site icon, and the site's admin email address. It contains no other email addresses, usernames or log contents, and the dashboard may keep it.
 * Full details, the same as these widgets show, when someone opens this site in the dashboard. These are not stored by the dashboard. Database names, hosts and usernames, and the error log's location on the server, are never sent.
+
+Connections are read only. An administrator who can install updates can also let a dashboard install them, with a tick box when approving or with "Allow updates" under Settings → Dashboard Widgets → Connections. The dashboard can then ask this site to install updates WordPress.org already offers it (WordPress, plugins, themes and translations), one at a time. Nothing else can be installed. The updates run as the administrator who allowed them, and stop if that user can no longer install updates. Each update is recorded in the connection activity log, and you can switch back to read only at any time. To turn remote updates off for every connection, add `define( 'ADVDW_DISABLE_REMOTE_UPDATES', true );` to wp-config.php (`DISALLOW_FILE_MODS` also turns them off).
 
 While connecting, this site contacts the dashboard's address you entered or approved, to fetch its name and public key. When you disconnect, this site tells the dashboard. You can see every request in the connection activity log, and disconnect at any time. To turn connections off entirely, add `define( 'ADVDW_DISABLE_CONNECTIONS', true );` to wp-config.php.
 
@@ -156,7 +158,7 @@ Yes. It sends one short message to the address you enter, using whatever email s
 
 = What can a connected dashboard do? =
 
-In this version, only read information: a summary, and full details while someone is viewing this site in the dashboard. It can't change settings, run updates, log in or see passwords. Connecting needs an administrator's approval on this site, and only HTTPS addresses are accepted.
+By default, only read information: a summary, and full details while someone is viewing this site in the dashboard. If an administrator allows it, it can also install the updates WordPress.org offers this site. It can never change settings or content, install anything else, log in or see passwords. Connecting needs an administrator's approval on this site, and only HTTPS addresses are accepted.
 
 = What happens if I change the security keys in wp-config.php? =
 
@@ -179,7 +181,7 @@ Yes, each has a filter: `advdw_enable_ip_lookup`, `advdw_enable_rdap_lookup` and
 == Changelog ==
 
 = 1.1.0 =
-* New: optional, read-only connections to Advanced Dashboard Dashboard, a self-hosted hub for many sites. Off until an administrator approves a connection.
+* New: optional connections to Advanced Dashboard Dashboard, a self-hosted hub for many sites. Off until an administrator approves a connection. Read only, unless an administrator also allows the dashboard to install updates.
 
 = 1.0.0 =
 * Initial release.
@@ -187,7 +189,7 @@ Yes, each has a filter: `advdw_enable_ip_lookup`, `advdw_enable_rdap_lookup` and
 == Upgrade Notice ==
 
 = 1.1.0 =
-Adds optional, read-only connections to Advanced Dashboard Dashboard. Nothing changes until you connect a dashboard.
+Adds optional connections to Advanced Dashboard Dashboard, read only unless you allow updates. Nothing changes until you connect a dashboard.
 
 = 1.0.0 =
 Initial release.

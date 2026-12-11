@@ -107,6 +107,66 @@ class ADVDW_Connections {
 		return (bool) apply_filters( 'advdw_remote_updates_enabled', true );
 	}
 
+	/** The admin's choice of whether dashboards connected from now on may install updates. */
+	const UPDATES_DEFAULT_OPTION = 'advdw_connect_allow_updates';
+
+	/**
+	 * Whether "allow updates" starts ticked when connecting a dashboard.
+	 * It is only a default: each connection is still approved on its own.
+	 *
+	 * @return bool
+	 */
+	public static function default_allows_updates() {
+		return (bool) get_option( self::UPDATES_DEFAULT_OPTION, false ) && self::updates_allowed() && self::can_grant_updates();
+	}
+
+	/**
+	 * Whether every connected dashboard may install updates now (false if
+	 * there are none).
+	 *
+	 * @return bool
+	 */
+	public static function all_allow_updates() {
+		$all = self::all();
+		if ( ! $all ) {
+			return false;
+		}
+		foreach ( $all as $connection ) {
+			if ( 'update' !== self::effective_access( $connection ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Applies the welcome banner's "allow updates" choice: to every
+	 * connected dashboard, and as the default for ones connected later.
+	 * Granting needs a user who can install updates; they then run as them.
+	 *
+	 * @param bool $allow Allow or stop updates.
+	 * @return int Connections changed.
+	 */
+	public static function apply_update_choice( $allow ) {
+		if ( $allow && ( ! self::updates_allowed() || ! self::can_grant_updates() ) ) {
+			return 0;
+		}
+		update_option( self::UPDATES_DEFAULT_OPTION, (bool) $allow, false );
+		$changed = 0;
+		foreach ( self::all() as $connection ) {
+			$is_update = 'update' === self::effective_access( $connection );
+			if ( $allow === $is_update ) {
+				continue;
+			}
+			$connection['access']    = $allow ? 'update' : 'read';
+			$connection['update_by'] = $allow ? get_current_user_id() : 0;
+			self::save( $connection );
+			self::log( $allow ? 'access_update' : 'access_read', $connection['id'], $connection['hub_url'] );
+			++$changed;
+		}
+		return $changed;
+	}
+
 	/**
 	 * The access a connection actually has right now: 'update' only while
 	 * remote updates are allowed and the user who granted it still can.
@@ -476,7 +536,7 @@ class ADVDW_Connections {
 						<?php if ( self::updates_allowed() && self::can_grant_updates() ) : ?>
 							<p>
 								<label>
-									<input type="checkbox" name="allow_updates" value="1">
+									<input type="checkbox" name="allow_updates" value="1" <?php checked( self::default_allows_updates() ); ?>>
 									<?php esc_html_e( 'Also allow this dashboard to install updates', 'advanced-dashboard-widgets' ); ?>
 								</label>
 								<br><span class="description"><?php esc_html_e( 'Only updates WordPress.org already offers this site (WordPress, plugins, themes and translations), installed as you. Nothing else can be installed. You can turn this off at any time.', 'advanced-dashboard-widgets' ); ?></span>
@@ -617,6 +677,7 @@ class ADVDW_Connections {
 			self::redirect_to_settings( 'error', $hub->get_error_code() );
 		}
 
+		$access   = ! empty( $_POST['allow_updates'] ) && self::updates_allowed() && self::can_grant_updates() ? 'update' : 'read';
 		$state    = ADVDW_Crypto::random( 24 );
 		$verifier = ADVDW_Crypto::random( 32 );
 		set_transient(
@@ -624,7 +685,7 @@ class ADVDW_Connections {
 			array(
 				'verifier' => $verifier,
 				'hub'      => $hub,
-				'access'   => 'read',
+				'access'   => $access,
 				'user'     => get_current_user_id(),
 			),
 			self::START_TTL
@@ -640,7 +701,7 @@ class ADVDW_Connections {
 						'site_name' => get_bloginfo( 'name' ),
 						'state'     => $state,
 						'challenge' => ADVDW_Crypto::challenge( $verifier ),
-						'access'    => 'read',
+						'access'    => $access,
 						'return'    => admin_url( 'admin-post.php?action=advdw_connect_return' ),
 					)
 				),
@@ -706,6 +767,9 @@ class ADVDW_Connections {
 		}
 
 		self::log( 'paired', $connection['id'], $hub['url'] );
+		if ( 'update' === $connection['access'] ) {
+			self::log( 'access_update', $connection['id'], $hub['url'] );
+		}
 		self::redirect_to_settings( 'connected' );
 	}
 
@@ -912,6 +976,12 @@ class ADVDW_Connections {
 			<label for="advdw_hub_url"><strong><?php esc_html_e( 'Connect to a dashboard', 'advanced-dashboard-widgets' ); ?></strong></label><br>
 			<input type="url" id="advdw_hub_url" name="hub" class="regular-text" placeholder="https://dashboard.example.com" required>
 			<button type="submit" class="button button-primary"><?php esc_html_e( 'Connect', 'advanced-dashboard-widgets' ); ?></button>
+			<?php if ( self::updates_allowed() && self::can_grant_updates() ) : ?>
+				<br><label style="display:inline-block;margin-top:6px">
+					<input type="checkbox" name="allow_updates" value="1" <?php checked( self::default_allows_updates() ); ?>>
+					<?php esc_html_e( 'Also allow this dashboard to install updates', 'advanced-dashboard-widgets' ); ?>
+				</label>
+			<?php endif; ?>
 			<p class="description"><?php esc_html_e( 'Enter your dashboard\'s address. You\'ll be taken there to log in and approve the connection, then brought back here.', 'advanced-dashboard-widgets' ); ?></p>
 		</form>
 

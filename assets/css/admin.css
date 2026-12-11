@@ -2042,9 +2042,18 @@ fieldset.advdw-welcome-access {
 	color: var(--advdw-accent);
 }
 
+/* With the "Allow dashboard updates" switch: four settings, then the buttons. */
+.advdw-welcome-form.has-updates {
+	grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.1fr) auto;
+}
+
 @media screen and (max-width: 1400px) {
 	.advdw-welcome-form {
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+	}
+
+	.advdw-welcome-form.has-updates {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 	}
 
 	.advdw-welcome-panel .advdw-welcome-actions {
@@ -2054,8 +2063,17 @@ fieldset.advdw-welcome-access {
 	}
 }
 
+/* Two columns: "Enable for" starts the second row, so no divider on its left. */
+@media screen and (min-width: 1101px) and (max-width: 1400px) {
+	.advdw-welcome-form.has-updates .advdw-welcome-access {
+		padding-left: 0;
+		border-left: 0;
+	}
+}
+
 @media screen and (max-width: 1100px) {
-	.advdw-welcome-form {
+	.advdw-welcome-form,
+	.advdw-welcome-form.has-updates {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 18px;
 	}
@@ -2068,7 +2086,8 @@ fieldset.advdw-welcome-access {
 }
 
 @media screen and (max-width: 782px) {
-	.advdw-welcome-form {
+	.advdw-welcome-form,
+	.advdw-welcome-form.has-updates {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 18px;
 	}

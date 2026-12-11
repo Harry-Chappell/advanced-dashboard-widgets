@@ -239,5 +239,22 @@ $r = ADVDW_Remote_Update::run( $conn, 'plugin', 'akismet/akismet.php' );
 check( 'second update while one runs refused', is_wp_error( $r ) && 'advdw_update_busy' === $r->get_error_code() );
 unset( $GLOBALS['trans']['advdw_remote_update_lock'] );
 
+/* ---------- Welcome banner: allow updates for every connection ---------- */
+$GLOBALS['opts']['advdw_connections'] = array(
+	'a' => array( 'id' => 'a', 'hub_url' => 'https://one.example.com', 'access' => 'read', 'update_by' => 0 ),
+	'b' => array( 'id' => 'b', 'hub_url' => 'https://two.example.com', 'access' => 'update', 'update_by' => 1 ),
+);
+check( 'not all allow updates yet', ! ADVDW_Connections::all_allow_updates() );
+check( 'granting changes only the read-only one', 1 === ADVDW_Connections::apply_update_choice( true ) );
+check( 'now all allow updates', ADVDW_Connections::all_allow_updates() );
+check( 'granted as the current user', 1 === ADVDW_Connections::get( 'a' )['update_by'] );
+check( 'default for new connections is on', ADVDW_Connections::default_allows_updates() );
+check( 'granting again changes nothing', 0 === ADVDW_Connections::apply_update_choice( true ) );
+check( 'revoking changes both', 2 === ADVDW_Connections::apply_update_choice( false ) );
+check( 'revoked connections are read', 'read' === ADVDW_Connections::effective_access( ADVDW_Connections::get( 'b' ) ) );
+check( 'default for new connections is off', ! ADVDW_Connections::default_allows_updates() );
+$GLOBALS['opts']['advdw_connections'] = array();
+check( 'no connections: not all allow', ! ADVDW_Connections::all_allow_updates() );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

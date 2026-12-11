@@ -12,6 +12,7 @@ delete_option( 'advdw_mail_failures' );
 delete_option( 'advdw_mail_last_success' );
 delete_option( 'advdw_connections' );
 delete_option( 'advdw_connection_log' );
+delete_option( 'advdw_connect_allow_updates' );
 delete_transient( 'advdw_media_size' );
 delete_transient( 'advdw_site_health' );
 delete_site_transient( 'advdw_geo' );

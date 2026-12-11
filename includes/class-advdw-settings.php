@@ -394,6 +394,10 @@ class ADVDW_Settings {
 			foreach ( self::service_keys() as $key ) {
 				$clean[ $key ] = ! empty( $input['external_services'] );
 			}
+			// And one for remote updates, stored with the connections rather than here.
+			if ( ! empty( $input['remote_updates_shown'] ) && current_user_can( 'manage_options' ) ) {
+				ADVDW_Connections::apply_update_choice( ! empty( $input['remote_updates'] ) );
+			}
 		}
 
 		// Drop cached lookups so the dashboard reflects the new settings straight away.
@@ -444,9 +448,14 @@ class ADVDW_Settings {
 			sprintf( $link, 'https://www.php.net/', 'php.net' ),
 			sprintf( $link, 'https://one.one.one.one/', 'Cloudflare' )
 		);
-		$allow = array( 'a' => array( 'href' => true, 'target' => true, 'rel' => true ) );
+		$allow   = array( 'a' => array( 'href' => true, 'target' => true, 'rel' => true ) );
+		$updates = ADVDW_Connections::enabled() && ADVDW_Connections::updates_allowed() && ADVDW_Connections::can_grant_updates();
+		if ( $updates ) {
+			$connected = count( ADVDW_Connections::all() );
+			$checked   = $connected ? ADVDW_Connections::all_allow_updates() : ADVDW_Connections::default_allows_updates();
+		}
 		?>
-		<form class="advdw-welcome-form" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>" method="post">
+		<form class="advdw-welcome-form<?php echo $updates ? ' has-updates' : ''; ?>" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>" method="post">
 			<?php settings_fields( self::PAGE ); ?>
 			<input type="hidden" name="<?php echo esc_attr( self::OPTION . '[from_welcome]' ); ?>" value="1">
 			<?php
@@ -476,6 +485,28 @@ class ADVDW_Settings {
 				<?php self::render_access_radios( 'advdw_welcome_enabled_for' ); ?>
 				<span><?php esc_html_e( 'Everyone else sees the standard WordPress dashboard.', 'advanced-dashboard-widgets' ); ?></span>
 			</fieldset>
+			<?php if ( $updates ) : ?>
+				<div class="advdw-welcome-setting advdw-welcome-updates">
+					<input type="hidden" name="<?php echo esc_attr( self::OPTION . '[remote_updates_shown]' ); ?>" value="1">
+					<input type="checkbox" id="advdw_welcome_remote_updates" name="<?php echo esc_attr( self::OPTION . '[remote_updates]' ); ?>" value="1" <?php checked( $checked ); ?>>
+					<label for="advdw_welcome_remote_updates">
+						<strong><?php esc_html_e( 'Allow dashboard updates', 'advanced-dashboard-widgets' ); ?></strong>
+						<span>
+							<?php
+							if ( $connected ) {
+								printf(
+									/* translators: %d: number of connected dashboards */
+									esc_html( _n( 'Lets your connected Advanced Dashboard Dashboard install the updates WordPress.org offers this site, as you, one at a time.', 'Lets your %d connected Advanced Dashboard Dashboards install the updates WordPress.org offers this site, as you, one at a time.', $connected, 'advanced-dashboard-widgets' ) ),
+									(int) $connected
+								);
+							} else {
+								esc_html_e( 'If you connect this site to an Advanced Dashboard Dashboard, let it install the updates WordPress.org offers this site, as you, one at a time. You still approve each connection.', 'advanced-dashboard-widgets' );
+							}
+							?>
+						</span>
+					</label>
+				</div>
+			<?php endif; ?>
 			<div class="advdw-welcome-actions">
 				<button type="submit" class="button button-hero advdw-welcome-primary" name="<?php echo esc_attr( self::OPTION . '[hide_settings_widget]' ); ?>" value="1"><?php esc_html_e( 'Save and close', 'advanced-dashboard-widgets' ); ?></button>
 				<a class="advdw-welcome-secondary" href="<?php echo esc_url( self::url() ); ?>"><?php esc_html_e( 'More settings', 'advanced-dashboard-widgets' ); ?> &rarr;</a>

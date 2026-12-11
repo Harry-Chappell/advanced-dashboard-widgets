@@ -99,8 +99,14 @@ class ADVDW_Settings {
 	 * Everything is off by default except hiding WordPress's own dashboard
 	 * widgets. External services stay off until an admin opts in.
 	 */
+	/**
+	 * Setting keys, without their labels. defaults() runs on every request,
+	 * before init, so it must not touch translated strings.
+	 */
+	const KEYS = array( 'hide_core_widgets', 'disable_comments', 'hide_settings_widget', 'ip_lookup', 'rdap_lookup', 'php_releases', 'doh_fallback' );
+
 	public static function defaults() {
-		$defaults                      = array_fill_keys( array_keys( self::fields() ), false );
+		$defaults                      = array_fill_keys( self::KEYS, false );
 		$defaults['hide_core_widgets'] = true;
 		return $defaults;
 	}

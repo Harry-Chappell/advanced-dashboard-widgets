@@ -55,7 +55,7 @@ Advanced Dashboard Widgets replaces guesswork with a clear, at-a-glance picture 
 
 * Error counts for the last 24 hours and by type (fatal, warning, notice, deprecated, database)
 * Recent errors grouped by message, with stack traces
-* View, download or clear the log; a full log viewer lives under Tools → Error Log
+* View or download the log; a full log viewer lives under Tools → Error Log
 * Warns you if your debug.log can be downloaded by anyone from the web
 * All debug-related settings (WP_DEBUG, WP_DEBUG_LOG, WP_DEBUG_DISPLAY and more) at a glance
 

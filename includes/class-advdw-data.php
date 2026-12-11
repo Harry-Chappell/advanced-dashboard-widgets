@@ -16,11 +16,24 @@ class ADVDW_Data {
 	 */
 	private static $cache = array();
 
+	/**
+	 * Core's admin helpers the collectors call. They're already loaded on admin
+	 * screens and in AJAX; only load a file when its function isn't there yet
+	 * (WP-Cron, front-end requests), and only the file that function lives in.
+	 */
 	public static function load_admin_includes() {
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		require_once ABSPATH . 'wp-admin/includes/theme.php';
-		require_once ABSPATH . 'wp-admin/includes/update.php';
-		require_once ABSPATH . 'wp-admin/includes/misc.php';
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		if ( ! function_exists( 'get_theme_updates' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/update.php';
+		}
+		if ( ! function_exists( 'delete_theme' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/theme.php';
+		}
+		if ( ! function_exists( 'wp_check_php_version' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/misc.php';
+		}
 	}
 
 	private static function remember( $key, $callback ) {
@@ -635,7 +648,8 @@ class ADVDW_Data {
 				$parts = preg_split( '#</p>|<br\s*/?>|</li>#i', $html );
 			}
 			foreach ( $parts as $part ) {
-				$text = trim( preg_replace( '/\s+/', ' ', html_entity_decode( wp_strip_all_tags( (string) $part ), ENT_QUOTES, 'UTF-8' ) ) );
+				// Decode entities first and strip tags after, so encoded markup can't come back.
+				$text = sanitize_text_field( html_entity_decode( wp_strip_all_tags( (string) $part ), ENT_QUOTES, 'UTF-8' ) );
 				if ( '' !== $text ) {
 					$description[] = $text;
 				}
@@ -644,7 +658,7 @@ class ADVDW_Data {
 		}
 		return array(
 			'test'        => isset( $result['test'] ) ? sanitize_text_field( (string) $result['test'] ) : '',
-			'label'       => wp_strip_all_tags( (string) $result['label'] ),
+			'label'       => sanitize_text_field( html_entity_decode( wp_strip_all_tags( (string) $result['label'] ), ENT_QUOTES, 'UTF-8' ) ),
 			'status'      => $result['status'],
 			'badge'       => isset( $result['badge']['label'] ) ? sanitize_text_field( (string) $result['badge']['label'] ) : '',
 			'description' => $description,
@@ -658,8 +672,22 @@ class ADVDW_Data {
 	 * @param array $results Raw results from the browser.
 	 * @return array The cached entry.
 	 */
-	public static function save_site_health( $results ) {
-		$clean  = array_values( array_filter( array_map( array( __CLASS__, 'clean_site_health_result' ), array_slice( (array) $results, 0, 200 ) ) ) );
+	/**
+	 * Sanitises a list of Site Health results from the browser: at most 200,
+	 * each reduced to known fields of plain text (see clean_site_health_result()).
+	 *
+	 * @param mixed $results Decoded JSON.
+	 * @return array[]
+	 */
+	public static function clean_site_health_results( $results ) {
+		return is_array( $results ) ? array_values( array_filter( array_map( array( __CLASS__, 'clean_site_health_result' ), array_slice( $results, 0, 200 ) ) ) ) : array();
+	}
+
+	/**
+	 * @param array[] $clean Results already passed through clean_site_health_results().
+	 */
+	public static function save_site_health( $clean ) {
+		$clean  = self::clean_site_health_results( $clean );
 		$counts = array(
 			'good'        => 0,
 			'recommended' => 0,

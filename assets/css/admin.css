@@ -2148,20 +2148,20 @@ fieldset.advdw-welcome-access {
  */
 
 @media only screen and (min-width: 800px) and (max-width: 1499px) {
-	#wpbody-content #dashboard-widgets.metabox-holder #postbox-container-3 {
+	body.advdw-dashboard #wpbody-content #dashboard-widgets.metabox-holder #postbox-container-3 {
 		float: left;
 		clear: left;
 		width: 49.5%;
 	}
 
-	#wpbody-content #dashboard-widgets.metabox-holder #postbox-container-4 {
+	body.advdw-dashboard #wpbody-content #dashboard-widgets.metabox-holder #postbox-container-4 {
 		clear: right;
 	}
 }
 
 /* Three columns: column 4 goes under column 1. */
 @media only screen and (min-width: 1500px) and (max-width: 1800px) {
-	#wpbody-content #dashboard-widgets.metabox-holder #postbox-container-4 {
+	body.advdw-dashboard #wpbody-content #dashboard-widgets.metabox-holder #postbox-container-4 {
 		float: left;
 		clear: left;
 		width: 33%;

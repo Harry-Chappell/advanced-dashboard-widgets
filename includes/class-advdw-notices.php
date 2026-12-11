@@ -19,7 +19,7 @@ class ADVDW_Notices {
 	const MAX = 300;
 
 	public static function init() {
-		add_action( 'admin_footer', array( __CLASS__, 'hide_script' ), 1 );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'hide_script' ) );
 	}
 
 	/** @return string[] */
@@ -73,27 +73,24 @@ class ADVDW_Notices {
 		if ( ! $hidden ) {
 			return;
 		}
-		?>
-		<script>
-		( function () {
-			var hidden = <?php echo wp_json_encode( $hidden ); ?>;
-			var fingerprint = <?php echo self::fingerprint_js(); // phpcs:ignore WordPress.Security.EscapeOutput -- static code. ?>;
-			var run = function () {
-				// Notices anywhere, plus custom banners at the top level of the page.
-				// Only exact text matches are hidden, so page content is never affected.
-				document.querySelectorAll( '#wpbody-content .notice:not(.inline), #wpbody-content div.updated:not(.inline), #wpbody-content div.error:not(.inline), #wpbody-content .update-nag, #wpbody-content > div:not(.wrap), #wpbody-content > .wrap > div' ).forEach( function ( el ) {
-					if ( hidden.indexOf( fingerprint( el ) ) !== -1 ) {
-						el.style.display = 'none';
-					}
-				} );
-			};
-			document.addEventListener( 'DOMContentLoaded', function () {
-				run();
-				setTimeout( run, 500 );
-				setTimeout( run, 2000 );
-			} );
-		}() );
-		</script>
-		<?php
+		// A script handle with no file, so the code can go through wp_add_inline_script().
+		wp_register_script( 'advdw-hide-notices', false, array(), ADVDW_VERSION, true );
+		wp_enqueue_script( 'advdw-hide-notices' );
+		wp_add_inline_script(
+			'advdw-hide-notices',
+			'( function () {'
+			. 'var hidden = ' . wp_json_encode( $hidden ) . ';'
+			. 'var fingerprint = ' . self::fingerprint_js() . ';'
+			// Notices anywhere, plus custom banners at the top level of the page.
+			// Only exact text matches are hidden, so page content is never affected.
+			. 'var run = function () {'
+			. 'document.querySelectorAll( "#wpbody-content .notice:not(.inline), #wpbody-content div.updated:not(.inline), #wpbody-content div.error:not(.inline), #wpbody-content .update-nag, #wpbody-content > div:not(.wrap), #wpbody-content > .wrap > div" ).forEach( function ( el ) {'
+			. 'if ( hidden.indexOf( fingerprint( el ) ) !== -1 ) { el.style.display = "none"; }'
+			. '} );'
+			. '};'
+			. 'if ( document.readyState === "loading" ) { document.addEventListener( "DOMContentLoaded", run ); } else { run(); }'
+			. 'setTimeout( run, 500 ); setTimeout( run, 2000 );'
+			. '}() );'
+		);
 	}
 }

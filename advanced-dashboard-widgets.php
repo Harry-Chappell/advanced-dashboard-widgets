@@ -37,6 +37,7 @@ require_once ADVDW_DIR . 'includes/class-advdw-backup.php';
 require_once ADVDW_DIR . 'includes/class-advdw-report.php';
 require_once ADVDW_DIR . 'includes/class-advdw-rest.php';
 require_once ADVDW_DIR . 'includes/class-advdw-remote-update.php';
+require_once ADVDW_DIR . 'includes/class-advdw-hub-login.php';
 
 /**
  * Capability required to see the widgets and the error log viewer.
@@ -72,4 +73,5 @@ if ( is_admin() ) {
 	ADVDW_Error_Log::init();
 	ADVDW_Notices::init();
 	ADVDW_Connections::init();
+	ADVDW_Hub_Login::init();
 }

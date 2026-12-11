@@ -172,3 +172,19 @@ Any value can be `null` when it's unknown. The hub must cope with keys being add
 ## Errors
 
 Errors are standard WordPress REST error objects. Codes: `advdw_disabled`, `advdw_insecure`, `advdw_bad_signature`, `advdw_unknown_key`, `advdw_stale`, `advdw_replay`, `advdw_bad_code`, `advdw_forbidden`, `advdw_no_update_access`, `advdw_no_capability`, `advdw_bad_update`, `advdw_update_busy`.
+
+
+## One-click login (ADW 1.1+)
+
+Off by default per connection. A site administrator turns it on in Settings → Connections and picks an
+administrator account. Summary and detail responses then include
+`"login": { "user": 1, "login_url": "https://site/wp-admin/admin-post.php?action=advdw_hub_login" }`
+(or `null` when off).
+
+The hub opens `login_url&token=TOKEN` in the person's browser. `TOKEN` is `b64url(json) "." b64url(sig)`,
+where `sig` is the hub's Ed25519 signature (pairing key) over `"advdw-login-v1\n" + b64url(json)` and the
+JSON is `{ "c": connection_id, "u": wp_user_id, "a": site_host, "h": hub_user_id, "n": hub_user_name,
+"e": expires (≤ 60 s ahead), "j": random_nonce }`. The site checks the signature against the connection's
+hub key, the audience, expiry, that `u` is still the chosen administrator, and that `j` hasn't been used,
+then logs the browser in and redirects to wp-admin. The hub asks the person to confirm with 2FA or a
+passkey (at most every 15 minutes) before it signs a token, and Viewers can't request one.

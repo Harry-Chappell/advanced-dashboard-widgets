@@ -189,14 +189,14 @@ class ADVDW_Rest {
 
 	public static function summary() {
 		ADVDW_Connections::log( 'summary', self::$connection['id'], self::$connection['hub_url'] );
-		return self::respond( array_merge( ADVDW_Report::summary(), array( 'access' => ADVDW_Connections::effective_access( self::$connection ) ) ) );
+		return self::respond( array_merge( ADVDW_Report::summary(), array( 'access' => ADVDW_Connections::effective_access( self::$connection ), 'login' => self::login_info() ) ) );
 	}
 
 	/** @param WP_REST_Request $request Request. */
 	public static function detail( $request ) {
 		$sections = array_filter( array_map( 'trim', explode( ',', (string) $request->get_param( 'sections' ) ) ) );
 		ADVDW_Connections::log( 'detail', self::$connection['id'], self::$connection['hub_url'] );
-		return self::respond( array_merge( ADVDW_Report::detail( $sections, self::$connection ), array( 'access' => ADVDW_Connections::effective_access( self::$connection ) ) ) );
+		return self::respond( array_merge( ADVDW_Report::detail( $sections, self::$connection ), array( 'access' => ADVDW_Connections::effective_access( self::$connection ), 'login' => self::login_info() ) ) );
 	}
 
 	/**
@@ -219,5 +219,19 @@ class ADVDW_Rest {
 		ADVDW_Connections::delete( self::$connection['id'] );
 		ADVDW_Connections::log( 'disconnected_hub', self::$connection['id'], self::$connection['hub_url'] );
 		return self::respond( array( 'disconnected' => true ) );
+	}
+
+	/**
+	 * One-click login for this connection: the WordPress user ID the dashboard
+	 * may sign tokens for, or null when it's off.
+	 *
+	 * @return array|null { user, login_url }
+	 */
+	private static function login_info() {
+		$user_id = ADVDW_Hub_Login::login_user( self::$connection );
+		return $user_id ? array(
+			'user'      => $user_id,
+			'login_url' => admin_url( 'admin-post.php?action=advdw_hub_login' ),
+		) : null;
 	}
 }

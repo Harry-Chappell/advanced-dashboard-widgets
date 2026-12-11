@@ -280,6 +280,10 @@ class ADVDW_Connections {
 			'update_done'      => __( 'Update installed', 'advanced-dashboard-widgets' ),
 			'update_failed'    => __( 'Update failed', 'advanced-dashboard-widgets' ),
 			'update_refused'   => __( 'Update refused', 'advanced-dashboard-widgets' ),
+			'login'            => __( 'Logged in from the dashboard', 'advanced-dashboard-widgets' ),
+			'login_rejected'   => __( 'Login link rejected', 'advanced-dashboard-widgets' ),
+			'login_on'         => __( 'One-click login turned on', 'advanced-dashboard-widgets' ),
+			'login_off'        => __( 'One-click login turned off', 'advanced-dashboard-widgets' ),
 		);
 		return isset( $labels[ $event ] ) ? $labels[ $event ] : $event;
 	}
@@ -875,6 +879,47 @@ class ADVDW_Connections {
 		}
 	}
 
+	/**
+	 * One-click login: off, or on as a chosen administrator.
+	 *
+	 * @param array $connection Connection.
+	 */
+	private static function render_login_setting( $connection ) {
+		if ( ! ADVDW_Hub_Login::available() ) {
+			return;
+		}
+		$login_user = ADVDW_Hub_Login::login_user( $connection );
+		$as         = $login_user ? get_userdata( $login_user ) : null;
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:8px">
+			<input type="hidden" name="action" value="advdw_connection_login">
+			<input type="hidden" name="connection" value="<?php echo esc_attr( $connection['id'] ); ?>">
+			<?php wp_nonce_field( 'advdw_login_' . $connection['id'] ); ?>
+			<?php if ( $as ) : ?>
+				<span class="description">
+					<?php
+					/* translators: %s: username */
+					echo esc_html( sprintf( __( 'One-click login: on, as %s', 'advanced-dashboard-widgets' ), $as->user_login ) );
+					?>
+				</span><br>
+				<input type="hidden" name="login_user" value="0">
+				<button type="submit" class="button button-small"><?php esc_html_e( 'Turn off one-click login', 'advanced-dashboard-widgets' ); ?></button>
+			<?php else : ?>
+				<label for="advdw_login_<?php echo esc_attr( $connection['id'] ); ?>" class="description"><?php esc_html_e( 'One-click login from the dashboard, as:', 'advanced-dashboard-widgets' ); ?></label><br>
+				<select name="login_user" id="advdw_login_<?php echo esc_attr( $connection['id'] ); ?>">
+					<?php foreach ( ADVDW_Hub_Login::admin_users() as $admin ) : ?>
+						<option value="<?php echo esc_attr( $admin->ID ); ?>" <?php selected( (int) $admin->ID, get_current_user_id() ); ?>><?php echo esc_html( $admin->user_login ); ?></option>
+					<?php endforeach; ?>
+				</select>
+				<button type="submit" class="button button-small"><?php esc_html_e( 'Turn on', 'advanced-dashboard-widgets' ); ?></button>
+				<?php if ( ! empty( $connection['login_user'] ) ) : ?>
+					<br><span class="description"><?php esc_html_e( 'Paused: the chosen user is no longer an administrator.', 'advanced-dashboard-widgets' ); ?></span>
+				<?php endif; ?>
+			<?php endif; ?>
+		</form>
+		<?php
+	}
+
 	public static function render_settings_section() {
 		$connections = self::all();
 		$date_format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
@@ -940,6 +985,7 @@ class ADVDW_Connections {
 									<button type="submit" class="button button-small"><?php echo 'update' === $next ? esc_html__( 'Allow updates', 'advanced-dashboard-widgets' ) : esc_html__( 'Make read only', 'advanced-dashboard-widgets' ); ?></button>
 								</form>
 							<?php endif; ?>
+							<?php self::render_login_setting( $connection ); ?>
 						</td>
 						<td>
 							<?php echo esc_html( wp_date( $date_format, (int) $connection['created'] ) ); ?>

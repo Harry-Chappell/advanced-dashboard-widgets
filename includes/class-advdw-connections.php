@@ -395,7 +395,7 @@ class ADVDW_Connections {
 					<p><?php esc_html_e( 'Only approve this if you set up this dashboard or trust whoever runs it. Check the address above carefully.', 'advanced-dashboard-widgets' ); ?></p>
 					<h2><?php esc_html_e( 'If you approve, the dashboard can:', 'advanced-dashboard-widgets' ); ?></h2>
 					<ul style="list-style:disc;padding-left:1.5em">
-						<li><?php esc_html_e( 'See a summary of this site: versions, update counts, error counts, health check results and SSL, domain and email status.', 'advanced-dashboard-widgets' ); ?></li>
+						<li><?php esc_html_e( 'See a summary of this site: versions, update counts, error counts, health check results, SSL, domain and email status, and the admin email address.', 'advanced-dashboard-widgets' ); ?></li>
 						<li><?php esc_html_e( 'Show the same full details as these dashboard widgets when someone opens this site in the dashboard. Details are fetched on request and are not stored by the dashboard.', 'advanced-dashboard-widgets' ); ?></li>
 					</ul>
 					<h2><?php esc_html_e( 'It can\'t:', 'advanced-dashboard-widgets' ); ?></h2>

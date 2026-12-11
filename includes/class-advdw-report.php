@@ -52,12 +52,15 @@ class ADVDW_Report {
 				'multisite'      => is_multisite(),
 				'locale'         => get_locale(),
 				'search_visible' => (bool) get_option( 'blog_public' ),
+				'admin_email'    => (string) get_option( 'admin_email' ),
+				'icon'           => (string) get_site_icon_url( 64 ),
 			),
 			'php'       => self::safely( array( __CLASS__, 'php_summary' ) ),
 			'theme'     => $themes && ! empty( $themes['active'] ) ? array(
-				'name'    => (string) $themes['active']['name'],
-				'version' => (string) $themes['active']['version'],
-				'parent'  => (string) $themes['active']['parent'],
+				'name'       => (string) $themes['active']['name'],
+				'version'    => (string) $themes['active']['version'],
+				'parent'     => (string) $themes['active']['parent'],
+				'screenshot' => (string) $themes['active']['screenshot'],
 			) : null,
 			'updates'   => array(
 				'core'         => $core && $core['update'] ? $core['update']['version'] : null,
@@ -205,7 +208,14 @@ class ADVDW_Report {
 				// Content counts depend on capabilities, so run as the administrator who approved the connection.
 				return self::as_user( (int) $connection['created_by'], array( 'ADVDW_Data', 'content' ) );
 			case 'server':
-				return ADVDW_Data::server();
+				$server = ADVDW_Data::server();
+				$php    = ADVDW_Dashboard::php_state();
+				$server['php_state'] = array(
+					'status'  => $php['status'],
+					'summary' => $php['summary'],
+					'notes'   => $php['notes'],
+				);
+				return $server;
 			case 'database':
 				// Connection details aren't needed remotely.
 				return array_diff_key( ADVDW_Data::database(), array_flip( array( 'name', 'host', 'user', 'prefix' ) ) );

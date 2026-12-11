@@ -109,7 +109,7 @@ Advanced Dashboard Dashboard is a hub that shows many sites running this plugin 
 
 When connected, only the dashboard you approved can request information, and every request must be signed with that dashboard's key. It can request:
 
-* A summary: WordPress, PHP and plugin versions, update counts, error counts, health check results, and SSL, domain and email status. It contains no email addresses, usernames or log contents, and the dashboard may keep it.
+* A summary: WordPress, PHP and plugin versions, update counts, error counts, health check results, SSL, domain and email status, the site icon, and the site's admin email address. It contains no other email addresses, usernames or log contents, and the dashboard may keep it.
 * Full details, the same as these widgets show, when someone opens this site in the dashboard. These are not stored by the dashboard. Database names, hosts and usernames, and the error log's location on the server, are never sent.
 
 While connecting, this site contacts the dashboard's address you entered or approved, to fetch its name and public key. When you disconnect, this site tells the dashboard. You can see every request in the connection activity log, and disconnect at any time. To turn connections off entirely, add `define( 'ADVDW_DISABLE_CONNECTIONS', true );` to wp-config.php.

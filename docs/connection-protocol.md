@@ -7,7 +7,7 @@ This is the contract between **Advanced Dashboard Widgets** (ADW, installed on e
 - **Nothing is connected until an administrator approves it** on the client site (ADW) *and* a 2FA-authenticated user approves it on the hub (ADD).
 - **No shared secrets.** Each side has its own Ed25519 key pair and holds only the other side's *public* key. A leaked client-site database cannot be used to control that site.
 - **The client site decides what the hub may do.** It holds an access level (`read` is the only level in protocol 1; `updates` is reserved for later) and enforces it on every request.
-- **Request-only data.** The hub pulls data when a user asks for it. Full detail is shown and discarded. Only the *summary* (which contains no personal data) is kept by the hub between requests.
+- **Request-only data.** The hub pulls data when a user asks for it. Full detail is shown and discarded. Only the *summary* is kept by the hub between requests. Its only personal data is the site's admin email address.
 - **HTTPS only.** Plain HTTP is refused unless the site's environment type is `local` or `development`, or `ADVDW_ALLOW_INSECURE_CONNECTIONS` is defined as `true`.
 
 ## Encoding
@@ -117,16 +117,17 @@ The hub uses one key pair for every site. The connection id and audience in the 
 
 ## Summary (schema 1)
 
-The summary carries counts, versions, dates and statuses only: no email addresses, usernames, log contents or credentials. The hub may store it.
+The summary carries counts, versions, dates and statuses, plus the site's admin email address and icon URL: no other email addresses, usernames, log contents or credentials. The hub may store it.
 
 ```json
 {
   "schema": 1,
   "generated": 1765370000,
   "site":    { "url": "…", "name": "…", "adw_version": "1.1.0", "wp_version": "7.2", "php_version": "8.3.14",
-               "environment": "production", "multisite": false, "locale": "en_GB", "search_visible": true },
+               "environment": "production", "multisite": false, "locale": "en_GB", "search_visible": true,
+               "admin_email": "admin@example.com", "icon": "https://example.com/…/cropped-icon-64x64.png" },
   "php":     { "status": "recommended", "summary": "8.3.15 available" },
-  "theme":   { "name": "Twenty Twenty-Five", "version": "1.2", "parent": "" },
+  "theme":   { "name": "Twenty Twenty-Five", "version": "1.2", "parent": "", "screenshot": "https://…/screenshot.png" },
   "updates": { "core": "7.2.1", "core_major": false, "plugins": 3, "themes": 1, "translations": 0,
                "last_checked": 1765368000 },
   "plugins": { "total": 18, "active": 15, "inactive": 3 },

@@ -111,6 +111,9 @@ class ADVDW_Report {
 		return array(
 			'day'         => (int) $log['day'],
 			'counts'      => array_map( 'intval', $log['counts'] ),
+			// When the newest fatal error was logged, so the dashboard can tell
+			// whether an update it just installed broke something.
+			'last_fatal'  => (int) $log['last_fatal'],
 			'log_exposed' => ADVDW_Error_Log::is_exposed(),
 		);
 	}

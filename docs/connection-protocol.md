@@ -155,7 +155,7 @@ The summary carries counts, versions, dates and statuses, plus the site's admin 
   "plugins": { "total": 18, "active": 15, "inactive": 3 },
   "themes":  { "total": 2 },
   "errors":  { "day": 4, "counts": { "fatal": 1, "warning": 2, "notice": 0, "deprecated": 1, "database": 0, "other": 0 },
-               "log_exposed": false, "display_errors": false, "debug": false },
+               "last_fatal": 1765000000, "log_exposed": false, "display_errors": false, "debug": false },
   "health":  { "good": 20, "recommended": 3, "critical": 0, "checked": 1765360000 },
   "ssl":     { "valid_to": 1780000000, "trusted": true },
   "domain":  { "expires": 1790000000 },

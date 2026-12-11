@@ -217,6 +217,7 @@ class ADVDW_Error_Log {
 		$entries = self::parse( self::tail( 512 * KB_IN_BYTES ) );
 		$counts  = array_fill_keys( array_keys( self::levels() ), 0 );
 		$day     = 0;
+		$fatal   = 0;
 		$groups  = array();
 		$cutoff  = time() - DAY_IN_SECONDS;
 
@@ -224,6 +225,9 @@ class ADVDW_Error_Log {
 			++$counts[ $entry['level'] ];
 			if ( $entry['time'] >= $cutoff ) {
 				++$day;
+			}
+			if ( 'fatal' === $entry['level'] && $entry['time'] > $fatal ) {
+				$fatal = (int) $entry['time'];
 			}
 
 			$key = md5( $entry['message'] );
@@ -247,6 +251,7 @@ class ADVDW_Error_Log {
 			'total'  => count( $entries ),
 			'day'    => $day,
 			'counts' => $counts,
+			'last_fatal' => $fatal,
 			'recent' => array_slice( array_values( $groups ), 0, $limit ),
 		);
 

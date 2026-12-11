@@ -74,8 +74,15 @@ class ADVDW_Report {
 				'total'    => (int) $plugins['total'],
 				'active'   => (int) $plugins['active'],
 				'inactive' => (int) $plugins['inactive'],
+				// Slugs and versions, so the dashboard can match known vulnerabilities
+				// and compare plugins across sites.
+				'list'     => self::software_list( $plugins['items'], 'slug' ),
 			) : null,
-			'themes'    => $themes ? array( 'total' => (int) $themes['total'] ) : null,
+			'themes'    => $themes ? array(
+				'total' => (int) $themes['total'],
+				'list'  => self::software_list( array_merge( $themes['active'] ? array( $themes['active'] ) : array(), $themes['others'] ), 'stylesheet' ),
+			) : null,
+			'backup'    => self::safely( array( 'ADVDW_Backup', 'summary' ) ),
 			'errors'    => (array) self::safely( array( __CLASS__, 'errors_summary' ) ) + array(
 				'display_errors' => $debug ? (bool) $debug['display_errors'] : null,
 				'debug'          => $debug ? (bool) $debug['WP_DEBUG'] : null,
@@ -94,6 +101,27 @@ class ADVDW_Report {
 				'disk_free_ratio' => $server['disk_free'] && $server['disk_total'] ? round( $server['disk_free'] / $server['disk_total'], 3 ) : null,
 			) : null,
 		);
+	}
+
+	/**
+	 * Name, slug and version of each plugin or theme, at most 200.
+	 *
+	 * @param array  $items    Plugins or themes as ADVDW_Data lists them.
+	 * @param string $slug_key Key holding the slug.
+	 * @return array[]
+	 */
+	public static function software_list( $items, $slug_key ) {
+		$out = array();
+		foreach ( array_slice( (array) $items, 0, 200 ) as $item ) {
+			$out[] = array(
+				'slug'    => (string) $item[ $slug_key ],
+				'name'    => (string) $item['name'],
+				'version' => (string) $item['version'],
+				'active'  => ! empty( $item['active'] ),
+				'update'  => ! empty( $item['update']['version'] ) ? (string) $item['update']['version'] : null,
+			);
+		}
+		return $out;
 	}
 
 	/** PHP status as the System Overview shows it. */

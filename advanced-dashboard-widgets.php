@@ -33,6 +33,7 @@ require_once ADVDW_DIR . 'includes/class-advdw-dashboard.php';
 require_once ADVDW_DIR . 'includes/class-advdw-ajax.php';
 require_once ADVDW_DIR . 'includes/class-advdw-crypto.php';
 require_once ADVDW_DIR . 'includes/class-advdw-connections.php';
+require_once ADVDW_DIR . 'includes/class-advdw-backup.php';
 require_once ADVDW_DIR . 'includes/class-advdw-report.php';
 require_once ADVDW_DIR . 'includes/class-advdw-rest.php';
 require_once ADVDW_DIR . 'includes/class-advdw-remote-update.php';

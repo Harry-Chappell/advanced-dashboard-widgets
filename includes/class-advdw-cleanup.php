@@ -252,6 +252,7 @@ class ADVDW_Cleanup {
 				array_map( 'plugin_basename', (array) $files ),
 				function ( $file ) {
 					return array_key_exists( $file, get_plugins() ) && is_plugin_active( $file ) && plugin_basename( ADVDW_FILE ) !== $file
+						&& current_user_can( 'deactivate_plugin', $file )
 						&& ! ( is_multisite() && is_plugin_active_for_network( $file ) );
 				}
 			)
@@ -383,7 +384,9 @@ class ADVDW_Cleanup {
 	 * @return true|WP_Error
 	 */
 	private static function filesystem() {
-		require_once ABSPATH . 'wp-admin/includes/file.php';
+		if ( ! function_exists( 'request_filesystem_credentials' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
 		ob_start();
 		$credentials = request_filesystem_credentials( '', '', false, false, null );
 		ob_end_clean();

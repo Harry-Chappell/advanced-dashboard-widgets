@@ -9,6 +9,16 @@
 	S.translations = parseInt( S.translations, 10 ) || 0;
 	var $doc = $( document );
 
+	// The welcome banner is printed with the admin notices; put it above the dashboard widgets.
+	( function () {
+		var banner = document.getElementById( 'advdw-welcome' );
+		var target = document.getElementById( 'welcome-panel' ) || document.getElementById( 'dashboard-widgets-wrap' );
+		if ( banner && target ) {
+			target.parentNode.insertBefore( banner, target );
+			banner.hidden = false;
+		}
+	}() );
+
 	function sprintf( str ) {
 		var args = Array.prototype.slice.call( arguments, 1 );
 		var i = 0;
@@ -918,23 +928,6 @@
 			} )
 			.fail( function ( message ) {
 				$btn.prop( 'disabled', false ).removeClass( 'updating-message' );
-				window.alert( message ); // eslint-disable-line no-alert
-			} );
-	} );
-
-	$doc.on( 'click', '.advdw-clear-log', function () {
-		var $btn = $( this );
-		// eslint-disable-next-line no-alert
-		if ( ! window.confirm( i18n.confirmClearLog ) ) {
-			return;
-		}
-		setBusy( $btn, true );
-		post( 'advdw_clear_log' )
-			.done( function () {
-				window.location.reload();
-			} )
-			.fail( function ( message ) {
-				setBusy( $btn, false );
 				window.alert( message ); // eslint-disable-line no-alert
 			} );
 	} );

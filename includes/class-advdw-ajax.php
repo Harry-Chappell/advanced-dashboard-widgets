@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 class ADVDW_Ajax {
 
 	public static function init() {
-		$actions = array( 'changelog', 'update_core', 'update_translations', 'toggle_plugin', 'activate_theme', 'force_check', 'geo', 'domain', 'media_size', 'email_auth', 'test_email', 'log_exposure', 'clear_log', 'site_health_start', 'site_health_save', 'cleanup', 'notices' );
+		$actions = array( 'changelog', 'update_core', 'update_translations', 'toggle_plugin', 'activate_theme', 'force_check', 'geo', 'domain', 'media_size', 'email_auth', 'test_email', 'log_exposure', 'site_health_start', 'site_health_save', 'cleanup', 'notices' );
 		foreach ( $actions as $action ) {
 			add_action( 'wp_ajax_advdw_' . $action, array( __CLASS__, $action ) );
 		}
@@ -60,7 +60,9 @@ class ADVDW_Ajax {
 		$links     = array();
 
 		if ( 'plugin' === $kind ) {
-			require_once ABSPATH . 'wp-admin/includes/plugin-install.php';
+			if ( ! function_exists( 'plugins_api' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/plugin-install.php';
+			}
 
 			$api = plugins_api(
 				'plugin_information',
@@ -111,7 +113,9 @@ class ADVDW_Ajax {
 				'thickbox' => true,
 			);
 		} elseif ( 'theme' === $kind ) {
-			require_once ABSPATH . 'wp-admin/includes/theme.php';
+			if ( ! function_exists( 'themes_api' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/theme.php';
+			}
 
 			$api = themes_api(
 				'theme_information',
@@ -176,7 +180,7 @@ class ADVDW_Ajax {
 			</ul>
 		<?php endif; ?>
 		<?php if ( $excerpt ) : ?>
-			<div class="advdw-changelog"><?php echo $excerpt; // phpcs:ignore WordPress.Security.EscapeOutput -- sanitized with wp_kses in extract_changelog(). ?></div>
+			<div class="advdw-changelog"><?php echo wp_kses( $excerpt, self::changelog_tags() ); ?></div>
 		<?php elseif ( 'core' !== $kind ) : ?>
 			<p class="advdw-item-meta"><?php esc_html_e( 'No changelog is available for this update.', 'advanced-dashboard-widgets' ); ?></p>
 		<?php endif; ?>
@@ -201,6 +205,17 @@ class ADVDW_Ajax {
 	 * @param string $from Installed version.
 	 * @return string Sanitized HTML.
 	 */
+	/**
+	 * Tags a changelog excerpt may keep.
+	 *
+	 * @return array
+	 */
+	private static function changelog_tags() {
+		$tags = array_fill_keys( array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'ul', 'ol', 'li', 'strong', 'em', 'b', 'i', 'code', 'br' ), array() );
+		$tags['a'] = array( 'href' => true );
+		return $tags;
+	}
+
 	public static function extract_changelog( $html, $from ) {
 		if ( '' === trim( (string) $html ) ) {
 			return '';
@@ -232,28 +247,7 @@ class ADVDW_Ajax {
 			$out = force_balance_tags( substr( $out, 0, 12000 ) ) . '<p>…</p>';
 		}
 
-		return wp_kses(
-			$out,
-			array(
-				'h1'     => array(),
-				'h2'     => array(),
-				'h3'     => array(),
-				'h4'     => array(),
-				'h5'     => array(),
-				'h6'     => array(),
-				'p'      => array(),
-				'ul'     => array(),
-				'ol'     => array(),
-				'li'     => array(),
-				'strong' => array(),
-				'em'     => array(),
-				'b'      => array(),
-				'i'      => array(),
-				'code'   => array(),
-				'br'     => array(),
-				'a'      => array( 'href' => true ),
-			)
-		);
+		return wp_kses( $out, self::changelog_tags() );
 	}
 
 	/* ------------------------------------------------------------------
@@ -262,8 +256,13 @@ class ADVDW_Ajax {
 
 	private static function load_upgrader() {
 		ADVDW_Data::load_admin_includes();
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		if ( ! function_exists( 'request_filesystem_credentials' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+		// The upgrader classes are never loaded in AJAX until something needs them.
+		if ( ! class_exists( 'WP_Upgrader' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		}
 	}
 
 	/**
@@ -370,7 +369,12 @@ class ADVDW_Ajax {
 			wp_send_json_error( array( 'errorMessage' => __( 'Plugin not found.', 'advanced-dashboard-widgets' ) ) );
 		}
 
+		// The same checks as the Plugins screen, for this one plugin: the per-plugin
+		// capabilities, and network plugins left to the Network Admin on multisite.
 		if ( 'deactivate' === $state ) {
+			if ( ! current_user_can( 'deactivate_plugin', $file ) ) {
+				wp_send_json_error( array( 'errorMessage' => __( 'Sorry, you are not allowed to deactivate this plugin.', 'advanced-dashboard-widgets' ) ), 403 );
+			}
 			if ( is_multisite() && is_plugin_active_for_network( $file ) ) {
 				wp_send_json_error( array( 'errorMessage' => __( 'Network-activated plugins must be deactivated from the Network Admin.', 'advanced-dashboard-widgets' ) ) );
 			}
@@ -379,7 +383,14 @@ class ADVDW_Ajax {
 		}
 
 		if ( 'activate' === $state ) {
-			$result = activate_plugin( $file );
+			if ( ! current_user_can( 'activate_plugin', $file ) ) {
+				wp_send_json_error( array( 'errorMessage' => __( 'Sorry, you are not allowed to activate this plugin.', 'advanced-dashboard-widgets' ) ), 403 );
+			}
+			if ( is_multisite() && is_network_only_plugin( $file ) ) {
+				wp_send_json_error( array( 'errorMessage' => __( 'This plugin can only be activated for the whole network, from the Network Admin.', 'advanced-dashboard-widgets' ) ) );
+			}
+			// Activate for this site only, never network-wide.
+			$result = activate_plugin( $file, '', false );
 			if ( is_wp_error( $result ) ) {
 				wp_send_json_error( array( 'errorMessage' => $result->get_error_message() ) );
 			}
@@ -524,14 +535,6 @@ class ADVDW_Ajax {
 		wp_send_json_success( array( 'html' => $html ) );
 	}
 
-	public static function clear_log() {
-		self::verify();
-		if ( ! ADVDW_Error_Log::clear() ) {
-			wp_send_json_error( array( 'errorMessage' => __( 'The error log could not be cleared. Check the file permissions.', 'advanced-dashboard-widgets' ) ) );
-		}
-		wp_send_json_success();
-	}
-
 	/* ------------------------------------------------------------------
 	 * Site Health tests (see ADVDW_Data::site_health_direct())
 	 * ------------------------------------------------------------------ */
@@ -549,9 +552,11 @@ class ADVDW_Ajax {
 
 	public static function site_health_save() {
 		self::verify( 'view_site_health_checks' );
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- verified in verify(); each result is sanitised in clean_site_health_result().
-		$results = isset( $_POST['results'] ) ? json_decode( wp_unslash( $_POST['results'] ), true ) : null;
-		if ( ! is_array( $results ) ) {
+		// The results are JSON whose descriptions contain Site Health's HTML, so they're
+		// decoded and then sanitised field by field straight away: each becomes plain text.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked in verify(); sanitised by clean_site_health_results() on this line.
+		$results = isset( $_POST['results'] ) ? ADVDW_Data::clean_site_health_results( json_decode( wp_unslash( $_POST['results'] ), true ) ) : array();
+		if ( ! $results ) {
 			wp_send_json_error( array( 'errorMessage' => __( 'No test results were received.', 'advanced-dashboard-widgets' ) ), 400 );
 		}
 		$entry = ADVDW_Data::save_site_health( $results );

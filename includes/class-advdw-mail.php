@@ -92,7 +92,9 @@ class ADVDW_Mail {
 	 * @return array
 	 */
 	public static function detect() {
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		if ( ! function_exists( 'is_plugin_active' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
 
 		$handlers = array();
 		$notes    = array();

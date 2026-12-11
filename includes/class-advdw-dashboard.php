@@ -12,16 +12,18 @@ class ADVDW_Dashboard {
 	public static function init() {
 		add_action( 'wp_dashboard_setup', array( __CLASS__, 'register' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+		add_filter( 'admin_body_class', array( __CLASS__, 'body_class' ) );
 		// 'admin_footer' runs before footer scripts are printed; 'admin_footer-index.php' runs after,
 		// which left the dialog and popover missing when admin.js initialised.
 		add_action( 'admin_footer', array( __CLASS__, 'maybe_render_dialog' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'maybe_render_welcome' ) );
-		add_filter( 'admin_body_class', array( __CLASS__, 'body_class' ) );
 	}
 
 	/**
-	 * The System Overview is always a full-width panel above the columns.
-	 * This class lets CSS keep it out of sight until admin.js has moved it.
+	 * Marks the dashboard when this plugin's widgets are shown, so its layout
+	 * rules (advdw-dashboard) apply only then and never reach other screens.
+	 * The System Overview is always a full-width panel above the columns;
+	 * advdw-overview-is-wide lets CSS hide it until admin.js has moved it.
 	 *
 	 * @param string $classes Space-separated body classes.
 	 * @return string
@@ -29,7 +31,7 @@ class ADVDW_Dashboard {
 	public static function body_class( $classes ) {
 		$screen = get_current_screen();
 		if ( $screen && 'dashboard' === $screen->id && current_user_can( advdw_capability() ) ) {
-			$classes .= ' advdw-overview-is-wide';
+			$classes .= ' advdw-dashboard advdw-overview-is-wide';
 		}
 		return $classes;
 	}
@@ -73,17 +75,8 @@ class ADVDW_Dashboard {
 				</div>
 			</div>
 		</div>
-		<script>
-		document.addEventListener( 'DOMContentLoaded', function () {
-			var banner = document.getElementById( 'advdw-welcome' );
-			var target = document.getElementById( 'welcome-panel' ) || document.getElementById( 'dashboard-widgets-wrap' );
-			if ( banner && target ) {
-				target.parentNode.insertBefore( banner, target );
-				banner.hidden = false;
-			}
-		} );
-		</script>
 		<?php
+		// admin.js moves the banner above the dashboard widgets and shows it.
 	}
 
 	public static function register() {
@@ -215,16 +208,16 @@ class ADVDW_Dashboard {
 			return;
 		}
 
-		// For every user, since it orders all widgets, not just this plugin's.
-		wp_add_inline_script( 'common', self::sort_screen_options_script() );
-
 		if ( ! current_user_can( advdw_capability() ) ) {
 			return;
 		}
 
+
 		add_thickbox();
 		wp_enqueue_style( 'advdw-admin', self::asset_url( 'assets/css/admin.css' ), array( 'dashicons' ), ADVDW_VERSION );
 		wp_enqueue_script( 'advdw-admin', self::asset_url( 'assets/js/admin.js' ), array( 'jquery', 'wp-a11y' ), ADVDW_VERSION, true );
+		// Sort the Screen Options checkboxes, which list this plugin's widgets among the rest.
+		wp_add_inline_script( 'advdw-admin', self::sort_screen_options_script() );
 
 		$core = ADVDW_Data::core();
 
@@ -275,7 +268,6 @@ class ADVDW_Dashboard {
 					'confirmDeleteActive' => __( "\"%s\" is active. It will be deactivated and then permanently deleted along with all of its files.\n\nThis cannot be undone. Continue?", 'advanced-dashboard-widgets' ),
 					/* translators: %s: theme name */
 					'confirmActivateTheme' => __( 'Switch the site\'s theme to "%s"? Visitors will see the change immediately.', 'advanced-dashboard-widgets' ),
-					'confirmClearLog'  => __( 'Permanently clear the error log? This cannot be undone.', 'advanced-dashboard-widgets' ),
 					'genericError'     => __( 'Something went wrong. Please try again.', 'advanced-dashboard-widgets' ),
 					'errHandlerMissing' => __( 'The server didn\'t recognise this request. This usually means Advanced Dashboard Widgets has been deactivated (for example by a database migration) or this page is out of date. Reload the dashboard and try again.', 'advanced-dashboard-widgets' ),
 					'errSession'       => __( 'Your login session or security token has expired. Reload the dashboard and try again.', 'advanced-dashboard-widgets' ),
@@ -374,6 +366,32 @@ class ADVDW_Dashboard {
 		return '<span class="advdw-pill advdw-pill-good"><span class="dashicons dashicons-yes" aria-hidden="true"></span>' . esc_html__( 'Up to date', 'advanced-dashboard-widgets' ) . '</span>';
 	}
 
+	/**
+	 * Markup the dashboard's own helpers emit (badges, pills, icons, info
+	 * buttons, action links), for escaping it at the point of output.
+	 *
+	 * @return array
+	 */
+	private static function allowed_html() {
+		return array(
+			'span'   => array( 'class' => true, 'aria-hidden' => true, 'data-pill' => true ),
+			'a'      => array( 'class' => true, 'href' => true ),
+			'code'   => array(),
+			'br'     => array(),
+			'button' => array(
+				'type'          => true,
+				'class'         => true,
+				'aria-label'    => true,
+				'aria-expanded' => true,
+				'data-kind'     => true,
+				'data-slug'     => true,
+				'data-name'     => true,
+				'data-from'     => true,
+				'data-to'       => true,
+			),
+		);
+	}
+
 	private static function status_icon( $status ) {
 		$map = array(
 			'good'        => 'dashicons-yes-alt',
@@ -405,7 +423,7 @@ class ADVDW_Dashboard {
 	private static function stat( $label, $value, $sub = '', $status = '', $stat_key = '', $url = '', $icon = '', $class = '' ) {
 		$tag = $url ? 'a' : 'div';
 		?>
-		<<?php echo $tag; // phpcs:ignore WordPress.Security.EscapeOutput ?> class="advdw-stat <?php echo $status ? 'advdw-stat-' . esc_attr( $status ) : ''; ?> <?php echo esc_attr( $class ); ?>" <?php echo $url ? 'href="' . esc_url( $url ) . '"' : ''; ?>>
+		<<?php echo tag_escape( $tag ); ?> class="advdw-stat <?php echo $status ? 'advdw-stat-' . esc_attr( $status ) : ''; ?> <?php echo esc_attr( $class ); ?>" <?php echo $url ? 'href="' . esc_url( $url ) . '"' : ''; ?>>
 			<span class="advdw-stat-label">
 				<?php if ( $icon ) : ?>
 					<span class="dashicons <?php echo esc_attr( $icon ); ?>" aria-hidden="true"></span>
@@ -416,7 +434,7 @@ class ADVDW_Dashboard {
 			<?php if ( $sub ) : ?>
 				<span class="advdw-stat-sub"><?php echo wp_kses_post( $sub ); ?></span>
 			<?php endif; ?>
-		</<?php echo $tag; // phpcs:ignore WordPress.Security.EscapeOutput ?>>
+		</<?php echo tag_escape( $tag ); ?>>
 		<?php
 	}
 
@@ -466,7 +484,7 @@ class ADVDW_Dashboard {
 						</div>
 					</div>
 					<div class="advdw-card-status">
-						<span class="advdw-item-meta"><?php echo self::status_icon( $php['status'] ) . esc_html( $php['summary'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+						<span class="advdw-item-meta"><?php echo wp_kses( self::status_icon( $php['status'] ) . esc_html( $php['summary'] ), self::allowed_html() ); ?></span>
 					</div>
 					<div class="advdw-item-actions">
 						<a class="button button-small advdw-jump" href="<?php echo esc_url( admin_url( 'site-health.php?tab=debug' ) ); ?>" data-widget="advdw_server"><?php esc_html_e( 'View details', 'advanced-dashboard-widgets' ); ?></a>
@@ -492,11 +510,11 @@ class ADVDW_Dashboard {
 									esc_html( $core['update']['version'] ),
 									$core['update']['major'] ? esc_html__( 'major release', 'advanced-dashboard-widgets' ) : esc_html__( 'maintenance release', 'advanced-dashboard-widgets' )
 								);
-								echo self::info_button( 'core', 'wordpress', 'WordPress', $core['version'], $core['update']['version'] ); // phpcs:ignore WordPress.Security.EscapeOutput
+								echo wp_kses( self::info_button( 'core', 'wordpress', 'WordPress', $core['version'], $core['update']['version'] ), self::allowed_html() );
 								?>
 							</span>
 						<?php else : ?>
-							<span class="advdw-item-meta advdw-row-status"><?php echo $ok; // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+							<span class="advdw-item-meta advdw-row-status"><?php echo wp_kses( $ok, self::allowed_html() ); ?></span>
 						<?php endif; ?>
 						<span class="advdw-item-error" role="alert" hidden></span>
 					</div>
@@ -536,7 +554,7 @@ class ADVDW_Dashboard {
 						<?php if ( $t_update ) : ?>
 							<span class="advdw-item-update advdw-row-status"><?php echo esc_html( $n_updates( count( $t_update ) ) ); ?></span>
 						<?php else : ?>
-							<span class="advdw-item-meta advdw-row-status"><?php echo $ok; // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+							<span class="advdw-item-meta advdw-row-status"><?php echo wp_kses( $ok, self::allowed_html() ); ?></span>
 						<?php endif; ?>
 					</div>
 					<?php if ( $t_update && current_user_can( 'update_themes' ) ) : ?>
@@ -565,7 +583,7 @@ class ADVDW_Dashboard {
 						<?php if ( $p_update ) : ?>
 							<span class="advdw-item-update advdw-row-status"><?php echo esc_html( $n_updates( count( $p_update ) ) ); ?></span>
 						<?php else : ?>
-							<span class="advdw-item-meta advdw-row-status"><?php echo $ok; // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+							<span class="advdw-item-meta advdw-row-status"><?php echo wp_kses( $ok, self::allowed_html() ); ?></span>
 						<?php endif; ?>
 					</div>
 					<?php if ( $p_update && current_user_can( 'update_plugins' ) ) : ?>
@@ -588,7 +606,7 @@ class ADVDW_Dashboard {
 						<?php if ( $core['translations'] ) : ?>
 							<span class="advdw-item-update advdw-row-status"><?php echo esc_html( $n_updates( $core['translations'] ) ); ?></span>
 						<?php else : ?>
-							<span class="advdw-item-meta advdw-row-status"><?php echo $ok; // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+							<span class="advdw-item-meta advdw-row-status"><?php echo wp_kses( $ok, self::allowed_html() ); ?></span>
 						<?php endif; ?>
 						<span class="advdw-item-error" role="alert" hidden></span>
 					</div>
@@ -642,9 +660,9 @@ class ADVDW_Dashboard {
 					<div>
 						<span class="advdw-card-label"><?php esc_html_e( 'Search engines', 'advanced-dashboard-widgets' ); ?></span>
 						<?php if ( $public ) : ?>
-							<span><?php echo self::status_icon( 'good' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php esc_html_e( 'Visible', 'advanced-dashboard-widgets' ); ?></span>
+							<span><?php echo wp_kses( self::status_icon( 'good' ), self::allowed_html() ); ?><?php esc_html_e( 'Visible', 'advanced-dashboard-widgets' ); ?></span>
 						<?php else : ?>
-							<span><?php echo self::status_icon( 'production' === $core['environment'] ? 'critical' : 'recommended' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php esc_html_e( 'Hidden from search engines', 'advanced-dashboard-widgets' ); ?></span>
+							<span><?php echo wp_kses( self::status_icon( 'production' === $core['environment'] ? 'critical' : 'recommended' ), self::allowed_html() ); ?><?php esc_html_e( 'Hidden from search engines', 'advanced-dashboard-widgets' ); ?></span>
 						<?php endif; ?>
 					</div>
 					<?php if ( current_user_can( 'manage_options' ) ) : ?>
@@ -802,7 +820,7 @@ class ADVDW_Dashboard {
 					</div>
 				</div>
 				<div class="advdw-card-status">
-					<span class="advdw-item-meta"><?php echo self::status_icon( $card['status'] ) . esc_html( $card['text'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+					<span class="advdw-item-meta"><?php echo wp_kses( self::status_icon( $card['status'] ) . esc_html( $card['text'] ), self::allowed_html() ); ?></span>
 				</div>
 				<div class="advdw-item-actions">
 					<a class="button button-small advdw-jump" href="<?php echo esc_url( $card['url'] ? $card['url'] : admin_url() ); ?>" data-widget="<?php echo esc_attr( $card['widget'] ); ?>"><?php esc_html_e( 'View details', 'advanced-dashboard-widgets' ); ?></a>
@@ -845,7 +863,7 @@ class ADVDW_Dashboard {
 				<summary>
 					<span class="advdw-accordion-title"><?php esc_html_e( 'Installed plugins', 'advanced-dashboard-widgets' ); ?></span>
 					<span class="advdw-count" data-stat="plugins-total"><?php echo esc_html( number_format_i18n( $data['total'] ) ); ?></span>
-					<?php echo self::update_pill( $data['updates'], 'plugins-updates' ); // phpcs:ignore WordPress.Security.EscapeOutput -- Escaped in update_pill(). ?>
+					<?php echo wp_kses( self::update_pill( $data['updates'], 'plugins-updates' ), self::allowed_html() ); ?>
 				</summary>
 				<div class="advdw-accordion-body">
 					<?php if ( $data['total'] > 6 ) : ?>
@@ -879,7 +897,7 @@ class ADVDW_Dashboard {
 										<?php if ( $mu['Version'] ) : ?>
 											<span class="advdw-item-version"><?php echo esc_html( $mu['Version'] ); ?></span>
 										<?php endif; ?>
-										<?php echo self::badge( __( 'Must-use', 'advanced-dashboard-widgets' ), 'advdw-badge-info' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+										<?php echo wp_kses( self::badge( __( 'Must-use', 'advanced-dashboard-widgets' ), 'advdw-badge-info' ), self::allowed_html() ); ?>
 									</div>
 								</li>
 							<?php endforeach; ?>
@@ -890,7 +908,7 @@ class ADVDW_Dashboard {
 										<?php if ( $dropin['Name'] ) : ?>
 											<span class="advdw-item-meta"><?php echo esc_html( $dropin['Name'] ); ?></span>
 										<?php endif; ?>
-										<?php echo self::badge( __( 'Drop-in', 'advanced-dashboard-widgets' ), 'advdw-badge-info' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+										<?php echo wp_kses( self::badge( __( 'Drop-in', 'advanced-dashboard-widgets' ), 'advdw-badge-info' ), self::allowed_html() ); ?>
 									</div>
 								</li>
 							<?php endforeach; ?>
@@ -931,7 +949,7 @@ class ADVDW_Dashboard {
 				</span>
 				<?php
 				if ( $plugin['network'] ) {
-					echo self::badge( __( 'Network active', 'advanced-dashboard-widgets' ), 'advdw-badge-info' ); // phpcs:ignore WordPress.Security.EscapeOutput
+					echo wp_kses( self::badge( __( 'Network active', 'advanced-dashboard-widgets' ), 'advdw-badge-info' ), self::allowed_html() );
 				}
 				?>
 				<span class="advdw-badge advdw-badge-info advdw-auto-badge" <?php echo $plugin['auto_update'] ? '' : 'hidden'; ?>><?php esc_html_e( 'Auto-updates on', 'advanced-dashboard-widgets' ); ?></span>
@@ -945,11 +963,11 @@ class ADVDW_Dashboard {
 				<?php endif; ?>
 				<?php if ( $update ) : ?>
 					<span class="advdw-item-update">
-						<?php echo self::status_icon( 'update' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+						<?php echo wp_kses( self::status_icon( 'update' ), self::allowed_html() ); ?>
 						<?php
 						/* translators: %s: version */
 						printf( esc_html__( 'Version %s available', 'advanced-dashboard-widgets' ), esc_html( $update['version'] ) );
-						echo self::info_button( 'plugin', $plugin['slug'], $plugin['name'], $plugin['version'], $update['version'] ); // phpcs:ignore WordPress.Security.EscapeOutput
+						echo wp_kses( self::info_button( 'plugin', $plugin['slug'], $plugin['name'], $plugin['version'], $update['version'] ), self::allowed_html() );
 						if ( ! $update['compatible'] ) {
 							echo ' <span class="advdw-text-error">' . esc_html__( 'Not compatible with your PHP/WordPress version', 'advanced-dashboard-widgets' ) . '</span>';
 						} elseif ( $update['tested'] && ! is_wp_version_compatible( $update['tested'] ) ) {
@@ -1034,7 +1052,7 @@ class ADVDW_Dashboard {
 					<summary>
 						<span class="advdw-accordion-title"><?php esc_html_e( 'Other installed themes', 'advanced-dashboard-widgets' ); ?></span>
 						<span class="advdw-count" data-stat="themes-others"><?php echo esc_html( number_format_i18n( count( $data['others'] ) ) ); ?></span>
-						<?php echo self::update_pill( count( array_filter( wp_list_pluck( $data['others'], 'update' ) ) ), 'themes-others-updates' ); // phpcs:ignore WordPress.Security.EscapeOutput -- Escaped in update_pill(). ?>
+						<?php echo wp_kses( self::update_pill( count( array_filter( wp_list_pluck( $data['others'], 'update' ) ) ), 'themes-others-updates' ), self::allowed_html() ); ?>
 					</summary>
 					<div class="advdw-accordion-body">
 						<ul class="advdw-items">
@@ -1083,12 +1101,12 @@ class ADVDW_Dashboard {
 				<span class="advdw-item-version"><?php echo esc_html( $theme['version'] ); ?></span>
 				<?php
 				if ( $theme['active'] ) {
-					echo self::badge( __( 'Active theme', 'advanced-dashboard-widgets' ), 'advdw-badge-good' ); // phpcs:ignore WordPress.Security.EscapeOutput
+					echo wp_kses( self::badge( __( 'Active theme', 'advanced-dashboard-widgets' ), 'advdw-badge-good' ), self::allowed_html() );
 				}
 				if ( $theme['is_parent'] ) {
-					echo self::badge( __( 'Parent of active theme', 'advanced-dashboard-widgets' ), 'advdw-badge-info' ); // phpcs:ignore WordPress.Security.EscapeOutput
+					echo wp_kses( self::badge( __( 'Parent of active theme', 'advanced-dashboard-widgets' ), 'advdw-badge-info' ), self::allowed_html() );
 				}
-				echo self::badge( $theme['block'] ? __( 'Block theme', 'advanced-dashboard-widgets' ) : __( 'Classic theme', 'advanced-dashboard-widgets' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+				echo wp_kses( self::badge( $theme['block'] ? __( 'Block theme', 'advanced-dashboard-widgets' ) : __( 'Classic theme', 'advanced-dashboard-widgets' ) ), self::allowed_html() );
 				?>
 				<span class="advdw-badge advdw-badge-info advdw-auto-badge" <?php echo $theme['auto_update'] ? '' : 'hidden'; ?>><?php esc_html_e( 'Auto-updates on', 'advanced-dashboard-widgets' ); ?></span>
 				<span class="advdw-item-meta">
@@ -1106,11 +1124,11 @@ class ADVDW_Dashboard {
 				</span>
 				<?php if ( $update ) : ?>
 					<span class="advdw-item-update">
-						<?php echo self::status_icon( 'update' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+						<?php echo wp_kses( self::status_icon( 'update' ), self::allowed_html() ); ?>
 						<?php
 						/* translators: %s: version */
 						printf( esc_html__( 'Version %s available', 'advanced-dashboard-widgets' ), esc_html( $update['version'] ) );
-						echo self::info_button( 'theme', $theme['stylesheet'], $theme['name'], $theme['version'], $update['version'] ); // phpcs:ignore WordPress.Security.EscapeOutput
+						echo wp_kses( self::info_button( 'theme', $theme['stylesheet'], $theme['name'], $theme['version'], $update['version'] ), self::allowed_html() );
 						if ( ! $update['compatible'] ) {
 							echo ' <span class="advdw-text-error">' . esc_html__( 'Not compatible with your PHP/WordPress version', 'advanced-dashboard-widgets' ) . '</span>';
 						}
@@ -1141,7 +1159,7 @@ class ADVDW_Dashboard {
 					if ( ! $theme['active'] && ! $theme['is_parent'] && current_user_can( 'delete_themes' ) ) {
 						$links[] = '<button type="button" class="button-link button-link-delete advdw-do-delete">' . esc_html__( 'Delete', 'advanced-dashboard-widgets' ) . '</button>';
 					}
-					echo implode( ' <span class="advdw-sep">|</span> ', $links ); // phpcs:ignore WordPress.Security.EscapeOutput
+					echo wp_kses( implode( ' <span class="advdw-sep">|</span> ', $links ), self::allowed_html() );
 					?>
 				</span>
 			</div>
@@ -1297,7 +1315,7 @@ class ADVDW_Dashboard {
 
 			<details class="advdw-accordion" data-advdw-key="srv-php">
 				<summary>
-					<?php echo self::status_icon( $php_status ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+					<?php echo wp_kses( self::status_icon( $php_status ), self::allowed_html() ); ?>
 					<span class="advdw-accordion-title">PHP</span>
 					<span class="advdw-accordion-meta"><?php echo esc_html( $php_sum ); ?></span>
 				</summary>
@@ -1394,7 +1412,7 @@ class ADVDW_Dashboard {
 		if ( is_wp_error( $geo ) ) {
 			?>
 			<p class="advdw-item-meta advdw-pad">
-				<?php echo self::status_icon( 'info' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				<?php echo wp_kses( self::status_icon( 'info' ), self::allowed_html() ); ?>
 				<?php echo esc_html( $geo->get_error_message() ); ?>
 				<?php if ( 'disabled' === $geo->get_error_code() ) : ?>
 					<?php if ( current_user_can( 'manage_options' ) ) : ?>
@@ -1541,9 +1559,6 @@ class ADVDW_Dashboard {
 							<p class="advdw-toolbar">
 								<a class="button button-small" href="<?php echo esc_url( ADVDW_Error_Log::page_url() ); ?>"><?php esc_html_e( 'View full log', 'advanced-dashboard-widgets' ); ?></a>
 								<a class="button button-small" href="<?php echo esc_url( ADVDW_Error_Log::download_url() ); ?>"><?php esc_html_e( 'Download', 'advanced-dashboard-widgets' ); ?></a>
-								<?php if ( $info['writable'] && $info['size'] ) : ?>
-									<button type="button" class="button button-small advdw-clear-log"><?php esc_html_e( 'Clear log', 'advanced-dashboard-widgets' ); ?></button>
-								<?php endif; ?>
 							</p>
 						</div>
 
@@ -1579,7 +1594,7 @@ class ADVDW_Dashboard {
 								<?php endforeach; ?>
 							</ul>
 						<?php else : ?>
-							<p class="advdw-pad advdw-item-meta"><?php echo self::status_icon( 'good' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php esc_html_e( 'The log is empty.', 'advanced-dashboard-widgets' ); ?></p>
+							<p class="advdw-pad advdw-item-meta"><?php echo wp_kses( self::status_icon( 'good' ), self::allowed_html() ); ?><?php esc_html_e( 'The log is empty.', 'advanced-dashboard-widgets' ); ?></p>
 						<?php endif; ?>
 					<?php endif; ?>
 				</div>
@@ -1598,7 +1613,7 @@ class ADVDW_Dashboard {
 			?>
 			<details class="advdw-accordion" data-advdw-key="debug-flags">
 				<summary>
-					<?php echo self::status_icon( $debug['WP_DEBUG'] ? ( 'good' === $worst ? 'info' : $worst ) : 'good' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+					<?php echo wp_kses( self::status_icon( $debug['WP_DEBUG'] ? ( 'good' === $worst ? 'info' : $worst ) : 'good' ), self::allowed_html() ); ?>
 					<span class="advdw-accordion-title"><?php esc_html_e( 'Debug settings', 'advanced-dashboard-widgets' ); ?></span>
 					<span class="advdw-accordion-meta">
 						<?php
@@ -1671,7 +1686,7 @@ class ADVDW_Dashboard {
 		}
 		?>
 		<li>
-			<?php echo self::status_icon( $check['status'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+			<?php echo wp_kses( self::status_icon( $check['status'] ), self::allowed_html() ); ?>
 			<span class="advdw-check-label">
 				<?php if ( ! empty( $check['link'] ) ) : ?>
 					<a href="<?php echo esc_url( $check['link'] ); ?>"><?php echo esc_html( $check['label'] ); ?></a>
@@ -1694,7 +1709,7 @@ class ADVDW_Dashboard {
 		<li class="advdw-check-has-detail">
 			<details class="advdw-check-detail">
 				<summary>
-					<?php echo self::status_icon( $check['status'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+					<?php echo wp_kses( self::status_icon( $check['status'] ), self::allowed_html() ); ?>
 					<span class="advdw-check-label"><?php echo esc_html( $check['label'] ); ?></span>
 					<span class="advdw-check-value"><?php echo esc_html( $check['value'] ); ?></span>
 				</summary>
@@ -1791,13 +1806,13 @@ class ADVDW_Dashboard {
 				<?php array_map( array( __CLASS__, 'render_check' ), $issues ); ?>
 			</ul>
 		<?php else : ?>
-			<p class="advdw-item-meta"><?php echo self::status_icon( 'good' ); // phpcs:ignore WordPress.Security.EscapeOutput ?><?php esc_html_e( 'No issues found.', 'advanced-dashboard-widgets' ); ?></p>
+			<p class="advdw-item-meta"><?php echo wp_kses( self::status_icon( 'good' ), self::allowed_html() ); ?><?php esc_html_e( 'No issues found.', 'advanced-dashboard-widgets' ); ?></p>
 		<?php endif; ?>
 
 		<?php if ( $passed ) : ?>
 			<details class="advdw-accordion advdw-checks-passed" data-advdw-key="health-passed">
 				<summary>
-					<?php echo self::status_icon( 'good' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+					<?php echo wp_kses( self::status_icon( 'good' ), self::allowed_html() ); ?>
 					<span class="advdw-accordion-title"><?php esc_html_e( 'Passed tests', 'advanced-dashboard-widgets' ); ?></span>
 					<span class="advdw-count"><?php echo esc_html( number_format_i18n( count( $passed ) ) ); ?></span>
 				</summary>
@@ -1845,7 +1860,7 @@ class ADVDW_Dashboard {
 		?>
 		<details class="advdw-accordion advdw-checks-extra" data-advdw-key="health-extra">
 			<summary>
-				<?php echo self::status_icon( 'info' === $worst ? 'good' : $worst ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				<?php echo wp_kses( self::status_icon( 'info' === $worst ? 'good' : $worst ), self::allowed_html() ); ?>
 				<span class="advdw-accordion-title"><?php esc_html_e( 'More checks', 'advanced-dashboard-widgets' ); ?></span>
 				<span class="advdw-accordion-meta">
 					<?php
@@ -2356,7 +2371,7 @@ class ADVDW_Dashboard {
 		?>
 		<div class="advdw-widget advdw-email">
 			<div class="advdw-mail-handler advdw-stat-<?php echo esc_attr( $status ); ?>">
-				<?php echo self::status_icon( $status ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+				<?php echo wp_kses( self::status_icon( $status ), self::allowed_html() ); ?>
 				<div>
 					<span class="advdw-stat-label"><?php esc_html_e( 'Email handled by', 'advanced-dashboard-widgets' ); ?></span>
 					<strong class="advdw-mail-handler-name">
@@ -2598,7 +2613,7 @@ class ADVDW_Dashboard {
 		<table class="widefat striped advdw-table advdw-auth-table">
 			<tbody>
 				<tr>
-					<th scope="row"><?php echo self::status_icon( $a['spf']['status'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>SPF</th>
+					<th scope="row"><?php echo wp_kses( self::status_icon( $a['spf']['status'] ), self::allowed_html() ); ?>SPF</th>
 					<td>
 						<?php if ( $a['spf']['records'] ) : ?>
 							<?php foreach ( $a['spf']['records'] as $record ) : ?>
@@ -2613,18 +2628,18 @@ class ADVDW_Dashboard {
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><?php echo self::status_icon( $a['dkim']['status'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>DKIM</th>
+					<th scope="row"><?php echo wp_kses( self::status_icon( $a['dkim']['status'] ), self::allowed_html() ); ?>DKIM</th>
 					<td>
 						<?php if ( $a['dkim']['found'] ) : ?>
 							<?php esc_html_e( 'Signing key found for selector(s):', 'advanced-dashboard-widgets' ); ?>
-							<code><?php echo implode( '</code> <code>', array_map( 'esc_html', $a['dkim']['found'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></code>
+							<code><?php echo wp_kses( implode( '</code> <code>', array_map( 'esc_html', $a['dkim']['found'] ) ), self::allowed_html() ); ?></code>
 						<?php else : ?>
 							<?php esc_html_e( 'No key found under common selectors. It may use a custom selector — check your mail provider\'s DNS instructions.', 'advanced-dashboard-widgets' ); ?>
 						<?php endif; ?>
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><?php echo self::status_icon( $a['dmarc']['status'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>DMARC</th>
+					<th scope="row"><?php echo wp_kses( self::status_icon( $a['dmarc']['status'] ), self::allowed_html() ); ?>DMARC</th>
 					<td>
 						<?php if ( $a['dmarc']['record'] ) : ?>
 							<?php
@@ -2642,7 +2657,7 @@ class ADVDW_Dashboard {
 				</tr>
 				<tr>
 					<th scope="row">MX</th>
-					<td><?php echo $a['mx'] ? '<code>' . implode( '</code><br><code>', array_map( 'esc_html', $a['mx'] ) ) . '</code>' : esc_html__( 'None — this domain can\'t receive replies.', 'advanced-dashboard-widgets' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></td>
+					<td><?php echo wp_kses( $a['mx'] ? '<code>' . implode( '</code><br><code>', array_map( 'esc_html', $a['mx'] ) ) . '</code>' : esc_html__( 'None — this domain can\'t receive replies.', 'advanced-dashboard-widgets' ), self::allowed_html() ); ?></td>
 				</tr>
 			</tbody>
 		</table>

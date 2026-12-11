@@ -14,7 +14,6 @@ class ADVDW_Error_Log {
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'register_page' ) );
 		add_action( 'admin_post_advdw_download_log', array( __CLASS__, 'download' ) );
-		add_action( 'admin_post_advdw_clear_log', array( __CLASS__, 'clear_from_page' ) );
 	}
 
 	/* ------------------------------------------------------------------
@@ -62,7 +61,6 @@ class ADVDW_Error_Log {
 			'path'     => $path,
 			'size'     => (int) filesize( $path ),
 			'modified' => (int) filemtime( $path ),
-			'writable' => wp_is_writable( $path ),
 			'url'      => self::public_url( $path ),
 		);
 	}
@@ -75,16 +73,27 @@ class ADVDW_Error_Log {
 	 */
 	public static function public_url( $path ) {
 		$real = realpath( $path );
-		$root = realpath( ABSPATH );
-		if ( ! $real || ! $root ) {
+		if ( ! $real ) {
 			return '';
 		}
 		$real = wp_normalize_path( $real );
-		$root = trailingslashit( wp_normalize_path( $root ) );
-		if ( 0 !== strpos( $real, $root ) ) {
-			return '';
+		// The content folder can live outside the WordPress folder (WP_CONTENT_DIR /
+		// WP_CONTENT_URL), so check it first, then the WordPress folder itself.
+		$roots = array(
+			array( WP_CONTENT_DIR, content_url( '/' ) ),
+			array( ABSPATH, site_url( '/' ) ),
+		);
+		foreach ( $roots as $root ) {
+			$dir = realpath( $root[0] );
+			if ( ! $dir ) {
+				continue;
+			}
+			$dir = trailingslashit( wp_normalize_path( $dir ) );
+			if ( 0 === strpos( $real, $dir ) ) {
+				return trailingslashit( $root[1] ) . ltrim( substr( $real, strlen( $dir ) ), '/' );
+			}
 		}
-		return site_url( '/' . substr( $real, strlen( $root ) ) );
+		return '';
 	}
 
 	/**
@@ -282,14 +291,6 @@ class ADVDW_Error_Log {
 		return 'unknown' === $result ? null : ( 'yes' === $result );
 	}
 
-	public static function clear() {
-		$path = self::path();
-		if ( ! $path || ! wp_is_writable( $path ) ) {
-			return false;
-		}
-		return false !== file_put_contents( $path, '' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
-	}
-
 	/* ------------------------------------------------------------------
 	 * URLs
 	 * ------------------------------------------------------------------ */
@@ -335,17 +336,6 @@ class ADVDW_Error_Log {
 		exit;
 	}
 
-	public static function clear_from_page() {
-		if ( ! current_user_can( advdw_capability() ) ) {
-			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'advanced-dashboard-widgets' ), 403 );
-		}
-		check_admin_referer( 'advdw_clear_log' );
-
-		$cleared = self::clear();
-		wp_safe_redirect( self::page_url( array( 'cleared' => $cleared ? 1 : 0 ) ) );
-		exit;
-	}
-
 	public static function render_page() {
 		$info   = self::info();
 		$levels = self::levels();
@@ -353,7 +343,6 @@ class ADVDW_Error_Log {
 		$level = isset( $_GET['level'] ) ? sanitize_key( $_GET['level'] ) : '';
 		$view  = isset( $_GET['view'] ) && 'raw' === $_GET['view'] ? 'raw' : 'entries';
 		$limit = isset( $_GET['limit'] ) ? min( 2000, max( 50, absint( $_GET['limit'] ) ) ) : 200;
-		$cleared = isset( $_GET['cleared'] ) ? (int) $_GET['cleared'] : null;
 		// phpcs:enable
 		?>
 		<div class="wrap advdw-log-page">
@@ -362,12 +351,6 @@ class ADVDW_Error_Log {
 				<a href="<?php echo esc_url( self::download_url() ); ?>" class="page-title-action"><?php esc_html_e( 'Download', 'advanced-dashboard-widgets' ); ?></a>
 			<?php endif; ?>
 			<hr class="wp-header-end">
-
-			<?php if ( 1 === $cleared ) : ?>
-				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'The error log was cleared.', 'advanced-dashboard-widgets' ); ?></p></div>
-			<?php elseif ( 0 === $cleared ) : ?>
-				<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'The error log could not be cleared. Check the file permissions.', 'advanced-dashboard-widgets' ); ?></p></div>
-			<?php endif; ?>
 
 			<?php if ( ! $info ) : ?>
 				<div class="notice notice-info inline"><p>
@@ -427,13 +410,6 @@ class ADVDW_Error_Log {
 					</select>
 					<?php submit_button( __( 'Apply', 'advanced-dashboard-widgets' ), '', '', false ); ?>
 				</form>
-				<?php if ( $info['writable'] ) : ?>
-					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="alignright" onsubmit="return confirm('<?php echo esc_js( __( 'Permanently clear the error log? This cannot be undone.', 'advanced-dashboard-widgets' ) ); ?>');">
-						<input type="hidden" name="action" value="advdw_clear_log">
-						<?php wp_nonce_field( 'advdw_clear_log' ); ?>
-						<?php submit_button( __( 'Clear log', 'advanced-dashboard-widgets' ), 'delete', '', false ); ?>
-					</form>
-				<?php endif; ?>
 				<br class="clear">
 			</div>
 
